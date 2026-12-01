@@ -414,8 +414,9 @@ function Op-Ping($req) {
   try { $profile = [string]$app.DefaultProfileName } catch { }
   try { $defaultStore = [string]$ns.DefaultStore.DisplayName } catch { }
   try { $userSmtp = [string]$ns.Accounts.Item(1).SmtpAddress } catch { }
-  try { $inbox = $ns.GetDefaultFolder(6); $inboxCount = [int]$inbox.Items.Count; $inboxUnread = [int]$inbox.UnReadItemCount } catch { }
-  try { $calendar = $ns.GetDefaultFolder(9); $calendarCount = [int]$calendar.Items.Count } catch { }
+  $inboxCount = 0
+  $inboxUnread = 0
+  $calendarCount = 0
   $accounts = New-Object System.Collections.ArrayList
   try {
     foreach ($account in $ns.Accounts) {
