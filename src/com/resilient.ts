@@ -88,7 +88,7 @@ export class ResilientBridge implements ComBridge {
     this.initialDelay = options.initialDelayMs ?? 2_000;
     this.maxDelay = options.maxDelayMs ?? 60_000;
     this.factor = options.factor ?? 2;
-    this.pingTimeout = options.pingTimeoutMs ?? 5_000;
+    this.pingTimeout = options.pingTimeoutMs ?? 30_000;
     this.onChange = options.onStateChange;
     this.log = options.onLog;
     this.now = options.now ?? (() => new Date());
