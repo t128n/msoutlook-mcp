@@ -42,7 +42,7 @@ async function main() {
   const toolContext = {
     guardrails,
     paths,
-    version: '0.2.0',
+    version: '0.3.0',
     now: () => new Date(),
   };
 

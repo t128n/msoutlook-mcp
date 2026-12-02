@@ -1,6 +1,6 @@
 {
   "name": "msoutlook-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server and CLI for Microsoft Outlook using standard user sign-in flows (web session & Graph API)",
   "type": "module",
   "main": "dist/index.js",
