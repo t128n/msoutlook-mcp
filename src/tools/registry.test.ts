@@ -21,7 +21,7 @@ describe('Tool Registry', () => {
   const toolContext = {
     guardrails,
     paths,
-    version: '0.3.0',
+    version: '0.3.1',
     now: () => new Date(),
   };
 

@@ -22,7 +22,7 @@ import { resolveEventsConfig } from './events/config.js';
 import { registerEventHandlers, EVENTS_CAPABILITY, EVENTS_EXTENSION_ID } from './events/register.js';
 import * as log from './utils/logger.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 
 export class OutlookServer {
   private readonly registry: ToolRegistry;
