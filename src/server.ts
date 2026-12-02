@@ -18,6 +18,8 @@ import { appPaths } from './config/paths.js';
 import { refreshCoreTokens } from './auth/token-refresh.js';
 import { extractGraphToken } from './auth/token-extractor.js';
 import { hasSessionState } from './auth/session-store.js';
+import { resolveEventsConfig } from './events/config.js';
+import { registerEventHandlers, EVENTS_CAPABILITY, EVENTS_EXTENSION_ID } from './events/register.js';
 import * as log from './utils/logger.js';
 
 const VERSION = '0.2.0';
@@ -39,6 +41,8 @@ export class OutlookServer {
   }
 
   async createServer(): Promise<Server> {
+    const eventsConfig = resolveEventsConfig();
+
     const server = new Server(
       {
         name: 'msoutlook-mcp',
@@ -48,9 +52,17 @@ export class OutlookServer {
         capabilities: {
           tools: {},
           resources: {},
+          ...(eventsConfig.enabled
+            ? { extensions: { [EVENTS_EXTENSION_ID]: EVENTS_CAPABILITY } }
+            : {}),
         } as ServerCapabilities,
       }
     );
+
+    if (eventsConfig.enabled) {
+      registerEventHandlers(server, eventsConfig);
+      log.info('events', `MCP Events enabled (interval: ${eventsConfig.intervalMs}ms)`);
+    }
 
     server.setRequestHandler(ListResourcesRequestSchema, async () => {
       return {
