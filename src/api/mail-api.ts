@@ -70,16 +70,16 @@ export async function whoami(): Promise<Result<{
   inbox_unread: number;
   inbox_total: number;
 }>> {
-  const userRes = await graphRequest<any>('/me?$select=displayName,mail,userPrincipalName');
+  const userRes = await graphRequest<any>('/me');
   if (!userRes.ok) return userRes;
 
-  const inboxRes = await graphRequest<any>('/me/mailFolders/inbox?$select=unreadItemCount,totalItemCount');
-  const unread = inboxRes.ok ? inboxRes.value.unreadItemCount ?? 0 : 0;
-  const total = inboxRes.ok ? inboxRes.value.totalItemCount ?? 0 : 0;
+  const inboxRes = await graphRequest<any>('/me/mailFolders/inbox');
+  const unread = inboxRes.ok ? (inboxRes.value.UnreadItemCount ?? inboxRes.value.unreadItemCount ?? 0) : 0;
+  const total = inboxRes.ok ? (inboxRes.value.TotalItemCount ?? inboxRes.value.totalItemCount ?? 0) : 0;
 
   return ok({
-    display_name: userRes.value.displayName || '',
-    email: userRes.value.mail || userRes.value.userPrincipalName || '',
+    display_name: userRes.value.DisplayName || userRes.value.displayName || '',
+    email: userRes.value.EmailAddress || userRes.value.mail || userRes.value.userPrincipalName || '',
     inbox_unread: unread,
     inbox_total: total,
   });
