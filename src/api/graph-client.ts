@@ -4,6 +4,7 @@
 
 import { httpRequest } from '../utils/http.js';
 import { requireApiTokenAsync } from '../utils/auth-guards.js';
+import { isExchangeRestBaseUrl, toExchangeRestPayload } from './exchange-rest.js';
 import { type McpError } from '../types/errors.js';
 import { type Result, ok } from '../types/result.js';
 
@@ -30,7 +31,10 @@ export async function graphRequest<T = unknown>(
   let body: string | undefined;
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
-    body = JSON.stringify(options.body);
+    const payload = isExchangeRestBaseUrl(baseUrl)
+      ? toExchangeRestPayload(options.body)
+      : options.body;
+    body = JSON.stringify(payload);
   }
 
   const res = await httpRequest<T>(url, {

@@ -266,7 +266,7 @@ export async function createDraft(options: {
   });
   if (!res.ok) return res;
 
-  const messageId = res.value.id;
+  const messageId = res.value.Id || res.value.id;
 
   if (options.attachments && options.attachments.length > 0) {
     for (const filePath of options.attachments) {
@@ -295,6 +295,16 @@ export async function sendDraft(options: { entryId: string }): Promise<Result<vo
   return ok(undefined);
 }
 
+function prependHtmlBody(existingHtml: string, replyHtml: string): string {
+  if (!existingHtml) return replyHtml;
+  const bodyTagMatch = existingHtml.match(/<body[^>]*>/i);
+  if (bodyTagMatch && bodyTagMatch.index !== undefined) {
+    const insertAt = bodyTagMatch.index + bodyTagMatch[0].length;
+    return `${existingHtml.slice(0, insertAt)}${replyHtml}<br><br>${existingHtml.slice(insertAt)}`;
+  }
+  return `${replyHtml}<br><br>${existingHtml}`;
+}
+
 export async function replyMail(options: {
   entryId: string;
   body: string;
@@ -305,21 +315,27 @@ export async function replyMail(options: {
   const action = options.replyAll ? 'createReplyAll' : 'createReply';
   const draftRes = await graphRequest<any>(`/me/messages/${encodeURIComponent(options.entryId)}/${action}`, {
     method: 'POST',
+    body: options.html ? undefined : { comment: options.body },
   });
   if (!draftRes.ok) return draftRes;
 
-  const replyDraftId = draftRes.value.id;
+  const replyDraftId = draftRes.value.Id || draftRes.value.id;
 
-  const updateRes = await graphRequest(`/me/messages/${encodeURIComponent(replyDraftId)}`, {
-    method: 'PATCH',
-    body: {
+  if (options.html) {
+    const existingBody = (draftRes.value.Body || draftRes.value.body)?.Content
+      ?? (draftRes.value.Body || draftRes.value.body)?.content
+      ?? '';
+    const updateRes = await graphRequest(`/me/messages/${encodeURIComponent(replyDraftId)}`, {
+      method: 'PATCH',
       body: {
-        contentType: options.html ? 'html' : 'text',
-        content: options.body,
+        body: {
+          contentType: 'html',
+          content: prependHtmlBody(existingBody, options.body),
+        },
       },
-    },
-  });
-  if (!updateRes.ok) return updateRes;
+    });
+    if (!updateRes.ok) return updateRes;
+  }
 
   if (options.send) {
     const sendRes = await sendDraft({ entryId: replyDraftId });
