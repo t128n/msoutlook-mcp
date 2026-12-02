@@ -89,9 +89,14 @@ export function extractOutlookServiceToken(state?: SessionState): TokenInfo | nu
   return bestJwt(state, (entry, payload) => {
     const target = (entry.target || '').toLowerCase();
     const aud = String(payload.aud || '').toLowerCase();
-    return (target.includes('outlook.office.com') || aud.includes('outlook.office.com')) &&
-      !target.includes('substratesearch');
+    const scp = String(payload.scp || '').toLowerCase();
+    return target.includes('mail.readwrite') || scp.includes('mail.readwrite') || aud.includes('outlook.office.com');
   });
+}
+
+export function getValidOutlookServiceToken(): string | null {
+  const extracted = extractOutlookServiceToken();
+  return extracted ? extracted.token : null;
 }
 
 export function getValidGraphToken(): string | null {

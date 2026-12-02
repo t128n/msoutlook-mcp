@@ -28,15 +28,20 @@ export interface CalendarEventDetail extends CalendarEventSummary {
 }
 
 function mapEvent(e: any): CalendarEventSummary {
+  const start = e.Start || e.start;
+  const end = e.End || e.end;
+  const loc = e.Location || e.location;
+  const org = e.Organizer || e.organizer;
+  const resp = e.ResponseStatus || e.responseStatus;
   return {
-    entry_id: e.id,
-    subject: e.subject || '',
-    start: e.start?.dateTime || '',
-    end: e.end?.dateTime || '',
-    location: e.location?.displayName || '',
-    organizer: e.organizer?.emailAddress?.address || e.organizer?.emailAddress?.name || '',
-    is_all_day: Boolean(e.isAllDay),
-    response_status: e.responseStatus?.response || 'none',
+    entry_id: e.Id || e.id,
+    subject: e.Subject || e.subject || '',
+    start: start?.DateTime || start?.dateTime || '',
+    end: end?.DateTime || end?.dateTime || '',
+    location: loc?.DisplayName || loc?.displayName || '',
+    organizer: org?.EmailAddress?.Address || org?.emailAddress?.address || org?.EmailAddress?.Name || org?.emailAddress?.name || '',
+    is_all_day: Boolean(e.IsAllDay ?? e.isAllDay),
+    response_status: resp?.Response || resp?.response || 'none',
   };
 }
 

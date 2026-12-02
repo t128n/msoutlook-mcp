@@ -1,13 +1,11 @@
 /**
- * Microsoft Graph API Client for Outlook operations.
+ * Unified API Client for Outlook operations (Exchange REST & Graph).
  */
 
-import { httpRequest, type HttpResponse } from '../utils/http.js';
-import { requireGraphTokenAsync } from '../utils/auth-guards.js';
-import { ErrorCode, createError, type McpError } from '../types/errors.js';
-import { type Result, ok, err } from '../types/result.js';
-
-const GRAPH_BASE_URL = 'https://graph.microsoft.com/v1.0';
+import { httpRequest } from '../utils/http.js';
+import { requireApiTokenAsync } from '../utils/auth-guards.js';
+import { type McpError } from '../types/errors.js';
+import { type Result, ok } from '../types/result.js';
 
 export async function graphRequest<T = unknown>(
   path: string,
@@ -17,13 +15,14 @@ export async function graphRequest<T = unknown>(
     headers?: Record<string, string>;
   } = {}
 ): Promise<Result<T, McpError>> {
-  const tokenResult = await requireGraphTokenAsync();
+  const tokenResult = await requireApiTokenAsync();
   if (!tokenResult.ok) return tokenResult;
 
-  const url = path.startsWith('http') ? path : `${GRAPH_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+  const { token, baseUrl } = tokenResult.value;
+  const url = path.startsWith('http') ? path : `${baseUrl}${path.startsWith('/') ? '' : '/'}${path}`;
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${tokenResult.value}`,
+    Authorization: `Bearer ${token}`,
     Accept: 'application/json',
     ...(options.headers ?? {}),
   };

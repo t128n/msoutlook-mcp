@@ -42,23 +42,25 @@ export interface MailDetail extends MailSummary {
 }
 
 function parseRecipient(r: any): string {
-  if (!r?.emailAddress) return '';
-  return r.emailAddress.address || r.emailAddress.name || '';
+  if (!r) return '';
+  const email = r.EmailAddress || r.emailAddress;
+  return email?.Address || email?.address || email?.Name || email?.name || '';
 }
 
 function mapGraphMessage(msg: any): MailSummary {
+  const from = msg.From || msg.from || msg.Sender || msg.sender;
   return {
-    entry_id: msg.id,
-    subject: msg.subject || '',
-    sender_name: msg.from?.emailAddress?.name || msg.sender?.emailAddress?.name || '',
-    sender_address: msg.from?.emailAddress?.address || msg.sender?.emailAddress?.address || '',
-    to: (msg.toRecipients || []).map(parseRecipient).filter(Boolean),
-    cc: (msg.ccRecipients || []).map(parseRecipient).filter(Boolean),
-    received_time: msg.receivedDateTime || '',
-    has_attachments: Boolean(msg.hasAttachments),
-    is_read: Boolean(msg.isRead),
-    importance: (msg.importance || 'normal').toLowerCase(),
-    conversation_id: msg.conversationId || '',
+    entry_id: msg.Id || msg.id,
+    subject: msg.Subject || msg.subject || '',
+    sender_name: from?.EmailAddress?.Name || from?.emailAddress?.name || '',
+    sender_address: from?.EmailAddress?.Address || from?.emailAddress?.address || '',
+    to: (msg.ToRecipients || msg.toRecipients || []).map(parseRecipient).filter(Boolean),
+    cc: (msg.CcRecipients || msg.ccRecipients || []).map(parseRecipient).filter(Boolean),
+    received_time: msg.ReceivedDateTime || msg.receivedDateTime || '',
+    has_attachments: Boolean(msg.HasAttachments ?? msg.hasAttachments),
+    is_read: Boolean(msg.IsRead ?? msg.isRead),
+    importance: (msg.Importance || msg.importance || 'normal').toLowerCase(),
+    conversation_id: msg.ConversationId || msg.conversationId || '',
   };
 }
 
@@ -149,8 +151,10 @@ export async function readMail(options: {
   const msg = res.value;
   const summary = mapGraphMessage(msg);
 
-  let body = msg.body?.content || '';
-  if (msg.body?.contentType === 'html' && !options.includeHtml) {
+  const bodyObj = msg.Body || msg.body;
+  let body = bodyObj?.Content || bodyObj?.content || '';
+  const contentType = (bodyObj?.ContentType || bodyObj?.contentType || '').toLowerCase();
+  if (contentType === 'html' && !options.includeHtml) {
     body = body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
@@ -159,17 +163,18 @@ export async function readMail(options: {
   }
 
   const attachmentsMode = options.attachments ?? 'metadata';
-  const rawAttachments = msg.attachments || [];
+  const rawAttachments = msg.Attachments || msg.attachments || [];
   const attachments = rawAttachments.map((att: any) => {
     const item: any = {
-      id: att.id,
-      name: att.name,
-      size: att.size,
-      content_type: att.contentType,
-      is_inline: Boolean(att.isInline),
+      id: att.Id || att.id,
+      name: att.Name || att.name,
+      size: att.Size || att.size,
+      content_type: att.ContentType || att.contentType,
+      is_inline: Boolean(att.IsInline ?? att.isInline),
     };
-    if (attachmentsMode === 'base64' && att.contentBytes) {
-      item.data_base64 = att.contentBytes;
+    const contentBytes = att.ContentBytes || att.contentBytes;
+    if (attachmentsMode === 'base64' && contentBytes) {
+      item.data_base64 = contentBytes;
     }
     return item;
   });
@@ -177,8 +182,8 @@ export async function readMail(options: {
   return ok({
     ...summary,
     body,
-    body_html: options.includeHtml && msg.body?.contentType === 'html' ? msg.body.content : undefined,
-    bcc: (msg.bccRecipients || []).map(parseRecipient).filter(Boolean),
+    body_html: options.includeHtml && contentType === 'html' ? (bodyObj?.Content || bodyObj?.content) : undefined,
+    bcc: (msg.BccRecipients || msg.bccRecipients || []).map(parseRecipient).filter(Boolean),
     attachments,
   });
 }
