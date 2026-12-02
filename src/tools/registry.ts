@@ -1,9 +1,6 @@
-import type { ComBridge } from "../com/bridge.ts";
-import { ComError, errorText, hresult } from "../com/errors.ts";
-import type { AppPaths } from "../config/paths.ts";
-import type { Guardrails } from "../config/guardrails.ts";
-import type { HealthMonitor } from "../server/health.ts";
-import type { Logger } from "../util/logger.ts";
+import type { AppPaths } from "../config/paths.js";
+import type { Guardrails } from "../config/guardrails.js";
+import type { McpError } from "../types/errors.js";
 
 export type JsonSchema = Record<string, unknown>;
 
@@ -20,12 +17,9 @@ export interface ToolDefinition {
 }
 
 export interface ToolContext {
-  bridge: ComBridge;
   guardrails: Guardrails;
-  health: HealthMonitor;
   paths: AppPaths;
   version: string;
-  logger: Logger;
   now: () => Date;
 }
 
@@ -49,16 +43,14 @@ export function fail(code: string, message?: string, detail?: Record<string, unk
 
 export function responseForError(e: unknown): ToolResponse {
   if (e instanceof ToolArgumentError) return fail("INVALID_ARGUMENT", e.message);
-  if (e instanceof ComError) {
-    const detail = e.detail ?? "";
-    const known = /^([A-Z][A-Z0-9_]+):/.exec(detail)?.[1];
-    return fail(known ?? "OUTLOOK_UNAVAILABLE", e.message, {
-      retryable: e.retryable,
-      ...(e.code !== undefined ? { hresult: hresult(e.code) } : {}),
-      ...(known ? { detail } : {}),
+  if (e && typeof e === 'object' && 'code' in e && 'message' in e) {
+    const err = e as McpError;
+    return fail(err.code, err.message, {
+      retryable: err.retryable,
+      suggestions: err.suggestions,
     });
   }
-  return fail("INTERNAL_ERROR", errorText(e));
+  return fail("INTERNAL_ERROR", e instanceof Error ? e.message : String(e));
 }
 
 export class ToolRegistry {

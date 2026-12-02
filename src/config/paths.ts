@@ -1,4 +1,5 @@
 import { chmodSync, existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -77,15 +78,15 @@ function hardenWindowsAcl(path: string, directory: boolean): void {
   const user = domain && name ? `${domain}\\${name}` : name;
   if (!user) return;
   try {
-    Bun.spawnSync(
+    spawnSync(
+      "icacls.exe",
       [
-        "icacls.exe",
         path,
         "/inheritance:r",
         "/grant:r",
         directory ? `${user}:(OI)(CI)F` : `${user}:F`,
       ],
-      { stdout: "ignore", stderr: "ignore", windowsHide: true },
+      { stdio: "ignore", windowsHide: true },
     );
   } catch {
     /* not fatal: the file is still inside the user's profile */

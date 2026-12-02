@@ -1,4 +1,4 @@
-import { ToolArgumentError } from "./registry.ts";
+import { ToolArgumentError } from "./registry.js";
 
 export function requireString(args: Record<string, unknown>, key: string): string {
   const value = args[key];

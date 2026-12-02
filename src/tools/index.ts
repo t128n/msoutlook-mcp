@@ -1,22 +1,23 @@
 /**
- * Tool handlers ported from Astral0/outlook-com-mcp (MIT). The original
- * server.py is the source of the tool inventory and behaviour; see NOTICE.
+ * Tool handlers for msoutlook-mcp.
  */
-import { calendarReadTools } from "./calendar-read.ts";
-import { calendarWriteTools } from "./calendar-write.ts";
-import { contactTools } from "./contacts.ts";
-import { healthTools } from "./health.ts";
-import { mailReadTools } from "./mail-read.ts";
-import { mailWriteTools } from "./mail-write.ts";
-import { ruleTools } from "./rules.ts";
-import { ToolRegistry, type ToolContext } from "./registry.ts";
 
-export * from "./registry.ts";
+import { calendarReadTools } from "./calendar-read.js";
+import { calendarWriteTools } from "./calendar-write.js";
+import { contactTools } from "./contacts.js";
+import { healthTools } from "./health.js";
+import { mailReadTools } from "./mail-read.js";
+import { mailWriteTools } from "./mail-write.js";
+import { ruleTools } from "./rules.js";
+import { authTools } from "./auth-tools.js";
+import { ToolRegistry, type ToolContext } from "./registry.js";
+
+export * from "./registry.js";
 export { createTools };
 
-/** All 27 tools: reads, guarded writes, rules and contacts. */
 function createTools(ctx: ToolContext): ToolRegistry {
   return new ToolRegistry([
+    ...authTools(ctx),
     ...mailReadTools(ctx),
     ...mailWriteTools(ctx),
     ...healthTools(ctx),

@@ -1,6 +1,6 @@
-import { type AppConfig, loadConfig } from "./config.ts";
-import { type AllowlistResult, checkRecipients } from "./matcher.ts";
-import type { AppPaths } from "./paths.ts";
+import { type AppConfig, loadConfig } from "./config.js";
+import { type AllowlistResult, checkRecipients } from "./matcher.js";
+import type { AppPaths } from "./paths.js";
 
 /** Guardrail model ported from Astral0/outlook-com-mcp (MIT); see NOTICE. */
 export interface GuardrailsStatus {
