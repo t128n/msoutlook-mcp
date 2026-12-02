@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync, rmSync, statSync } from "node:fs";
-import { compileAllowlist, AllowlistError } from "./matcher.ts";
-import { type AppPaths, ensurePrivateDir, writePrivateFile } from "./paths.ts";
+import { compileAllowlist, AllowlistError } from "./matcher.js";
+import { type AppPaths, ensurePrivateDir, writePrivateFile } from "./paths.js";
 
 export const CONFIG_VERSION = 1;
 

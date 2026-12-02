@@ -1,6 +1,11 @@
-import type { MailRecipient } from "../com/types.ts";
-import type { Guardrails } from "../config/guardrails.ts";
-import { fail, type ToolResponse } from "./registry.ts";
+import type { Guardrails } from "../config/guardrails.js";
+import { fail, type ToolResponse } from "./registry.js";
+
+export interface MailRecipient {
+  name?: string;
+  address?: string;
+  smtp?: string;
+}
 
 export function recipientValues(recipients: MailRecipient[]): string[] {
   const values: string[] = [];
