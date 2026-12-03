@@ -85,8 +85,16 @@ export function extractSubstrateToken(state?: SessionState): TokenInfo | null {
   });
 }
 
+export function hasGraphMailScopes(token: string): boolean {
+  const payload = decodeJwtPayload(token);
+  const scp = String(payload?.scp || '').toLowerCase();
+  return scp.includes('mail.') || scp.includes('calendars.');
+}
+
 export function extractOutlookServiceToken(state?: SessionState): TokenInfo | null {
   return bestJwt(state, (entry, payload) => {
+    if (entry.credentialType && entry.credentialType !== 'AccessToken') return false;
+    if (GRAPH_AUDIENCES.includes(String(payload.aud))) return false;
     const target = (entry.target || '').toLowerCase();
     const aud = String(payload.aud || '').toLowerCase();
     const scp = String(payload.scp || '').toLowerCase();

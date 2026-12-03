@@ -24,7 +24,7 @@ export const DEFAULT_CLIENT_ID = '5e3ce6c0-2b1f-4285-8d4b-75ee78787346';
 export const SCOPES = {
   GRAPH: 'https://graph.microsoft.com/.default offline_access',
   SUBSTRATE: 'https://substrate.office.com/.default offline_access',
-  OUTLOOK_SERVICE: 'https://outlook.office.com//.default offline_access',
+  OUTLOOK_SERVICE: 'https://outlook.office.com/.default offline_access',
 };
 
 /** Key derivation salt for session encryption. */

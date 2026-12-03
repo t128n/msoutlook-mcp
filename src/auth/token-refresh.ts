@@ -3,7 +3,11 @@
  */
 
 import { refreshTokensViaHttp, type RefreshResource } from './token-refresh-http.js';
-import { extractGraphToken, extractSubstrateToken, getValidGraphToken, getValidSubstrateToken } from './token-extractor.js';
+import {
+  extractGraphToken,
+  extractOutlookServiceToken,
+  extractSubstrateToken,
+} from './token-extractor.js';
 import { clearTokenCache } from './session-store.js';
 import { createBrowserContext, closeBrowser } from '../browser/context.js';
 import { ensureAuthenticated } from '../browser/auth.js';
@@ -13,13 +17,17 @@ import * as log from '../utils/logger.js';
 
 let refreshLock: Promise<Result<void>> | null = null;
 
+function hasAnyCoreToken(): boolean {
+  return Boolean(extractOutlookServiceToken() || extractGraphToken() || extractSubstrateToken());
+}
+
 export async function refreshCoreTokens(): Promise<Result<void>> {
   if (refreshLock) return refreshLock;
 
   refreshLock = (async () => {
     // 1. Try HTTP refresh (instant, browserless)
-    const httpResult = await refreshTokensViaHttp(['graph', 'substrate']);
-    if (httpResult.ok && (extractGraphToken() || extractSubstrateToken())) {
+    const httpResult = await refreshTokensViaHttp(['outlook', 'graph', 'substrate']);
+    if (httpResult.ok && hasAnyCoreToken()) {
       return ok(undefined);
     }
 
@@ -53,7 +61,7 @@ export async function refreshViaHeadlessBrowser(): Promise<Result<void>> {
     manager = null;
     clearTokenCache();
 
-    if (!extractGraphToken() && !extractSubstrateToken()) {
+    if (!hasAnyCoreToken()) {
       return err(createError(ErrorCode.AUTH_EXPIRED, 'Browser refresh yielded no usable tokens.'));
     }
     return ok(undefined);

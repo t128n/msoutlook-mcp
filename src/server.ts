@@ -16,7 +16,7 @@ import { createTools, ToolRegistry, type ToolContext } from './tools/index.js';
 import { Guardrails } from './config/guardrails.js';
 import { appPaths } from './config/paths.js';
 import { refreshCoreTokens } from './auth/token-refresh.js';
-import { extractGraphToken } from './auth/token-extractor.js';
+import { extractGraphToken, extractOutlookServiceToken, hasGraphMailScopes } from './auth/token-extractor.js';
 import { hasSessionState } from './auth/session-store.js';
 import { resolveEventsConfig } from './events/config.js';
 import { registerEventHandlers, EVENTS_CAPABILITY, EVENTS_EXTENSION_ID } from './events/register.js';
@@ -80,8 +80,12 @@ export class OutlookServer {
     server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
       const { uri } = request.params;
       if (uri === 'outlook://status') {
-        const token = extractGraphToken();
-        const valid = Boolean(token && token.expiry.getTime() > Date.now());
+        const outlookToken = extractOutlookServiceToken();
+        const graphToken = extractGraphToken();
+        const outlookValid = Boolean(outlookToken && outlookToken.expiry.getTime() > Date.now());
+        const graphMailValid = Boolean(graphToken && graphToken.expiry.getTime() > Date.now() && hasGraphMailScopes(graphToken.token));
+        const token = outlookValid ? outlookToken : (graphMailValid ? graphToken : (outlookToken ?? graphToken));
+        const valid = outlookValid || graphMailValid;
         return {
           contents: [
             {
