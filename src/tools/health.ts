@@ -6,7 +6,7 @@ import { schemaObject } from "./args.js";
 import { fail, ok, type ToolContext, tool } from "./registry.js";
 import { whoami } from "../api/mail-api.js";
 import { hasSessionState, readTokenCache } from "../auth/session-store.js";
-import { extractGraphToken } from "../auth/token-extractor.js";
+import { extractGraphToken, extractOutlookServiceToken, hasGraphMailScopes } from "../auth/token-extractor.js";
 
 export function healthTools(ctx: ToolContext) {
   return [
@@ -17,8 +17,12 @@ export function healthTools(ctx: ToolContext) {
       async () => {
         const guardrails = ctx.guardrails.status();
         const hasSession = hasSessionState();
-        const tokenInfo = extractGraphToken();
-        const tokenValid = Boolean(tokenInfo && tokenInfo.expiry.getTime() > Date.now());
+        const outlookInfo = extractOutlookServiceToken();
+        const graphInfo = extractGraphToken();
+        const outlookValid = Boolean(outlookInfo && outlookInfo.expiry.getTime() > Date.now());
+        const graphMailValid = Boolean(graphInfo && graphInfo.expiry.getTime() > Date.now() && hasGraphMailScopes(graphInfo.token));
+        const tokenInfo = outlookValid ? outlookInfo : (graphMailValid ? graphInfo : (outlookInfo ?? graphInfo));
+        const tokenValid = outlookValid || graphMailValid;
 
         return ok({
           version: ctx.version,

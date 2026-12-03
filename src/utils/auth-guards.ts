@@ -9,6 +9,7 @@ import {
   extractGraphToken,
   extractSubstrateToken,
   extractOutlookServiceToken,
+  hasGraphMailScopes,
 } from '../auth/token-extractor.js';
 import { refreshCoreTokens } from '../auth/token-refresh.js';
 import { TOKEN_REFRESH_THRESHOLD_MS } from '../constants.js';
@@ -20,9 +21,13 @@ export interface ApiTokenInfo {
   baseUrl: string;
 }
 
+function isFresh(expiry: Date): boolean {
+  return expiry.getTime() - Date.now() >= TOKEN_REFRESH_THRESHOLD_MS;
+}
+
 export async function requireApiTokenAsync(): Promise<Result<ApiTokenInfo, McpError>> {
   const outlook = extractOutlookServiceToken();
-  if (outlook && outlook.expiry.getTime() - Date.now() >= TOKEN_REFRESH_THRESHOLD_MS) {
+  if (outlook && isFresh(outlook.expiry)) {
     return ok({
       token: outlook.token,
       baseUrl: 'https://outlook.office.com/api/v2.0',
@@ -30,7 +35,7 @@ export async function requireApiTokenAsync(): Promise<Result<ApiTokenInfo, McpEr
   }
 
   const graph = extractGraphToken();
-  if (graph && graph.expiry.getTime() - Date.now() >= TOKEN_REFRESH_THRESHOLD_MS) {
+  if (graph && isFresh(graph.expiry) && hasGraphMailScopes(graph.token)) {
     return ok({
       token: graph.token,
       baseUrl: 'https://graph.microsoft.com/v1.0',

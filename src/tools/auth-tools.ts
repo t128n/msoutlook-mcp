@@ -7,7 +7,7 @@ import { fail, ok, type ToolContext, tool } from "./registry.js";
 import { createBrowserContext, closeBrowser } from "../browser/context.js";
 import { ensureAuthenticated } from "../browser/auth.js";
 import { hasSessionState, clearAllLocalData } from "../auth/session-store.js";
-import { extractGraphToken, extractSubstrateToken } from "../auth/token-extractor.js";
+import { extractGraphToken, extractOutlookServiceToken, extractSubstrateToken, hasGraphMailScopes } from "../auth/token-extractor.js";
 import { refreshCoreTokens } from "../auth/token-refresh.js";
 
 export function authTools(ctx: ToolContext) {
@@ -54,15 +54,21 @@ export function authTools(ctx: ToolContext) {
       schemaObject({}, []),
       async () => {
         const hasSession = hasSessionState();
+        const outlookToken = extractOutlookServiceToken();
         const graphToken = extractGraphToken();
         const substrateToken = extractSubstrateToken();
+        const outlookValid = Boolean(outlookToken && outlookToken.expiry.getTime() > Date.now());
+        const graphValid = Boolean(graphToken && graphToken.expiry.getTime() > Date.now());
+        const apiValid = outlookValid || Boolean(graphToken && graphValid && hasGraphMailScopes(graphToken.token));
 
         return ok({
           has_session: hasSession,
-          graph_token: Boolean(graphToken && graphToken.expiry.getTime() > Date.now()),
+          outlook_token: outlookValid,
+          outlook_expiry: outlookToken ? outlookToken.expiry.toISOString() : null,
+          graph_token: graphValid,
           graph_expiry: graphToken ? graphToken.expiry.toISOString() : null,
           substrate_token: Boolean(substrateToken && substrateToken.expiry.getTime() > Date.now()),
-          status: (graphToken && graphToken.expiry.getTime() > Date.now()) ? "AUTHENTICATED" : hasSession ? "NEEDS_REFRESH" : "NOT_AUTHENTICATED",
+          status: apiValid ? "AUTHENTICATED" : hasSession ? "NEEDS_REFRESH" : "NOT_AUTHENTICATED",
         });
       },
     ),
