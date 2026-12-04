@@ -4,3 +4,6 @@ dist/
 *.log
 .DS_Store
 coverage/
+site/dist/
+site/.astro/
+site/node_modules/
