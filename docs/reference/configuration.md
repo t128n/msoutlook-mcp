@@ -4,7 +4,7 @@ Hand-written reference for `config.json` keys, environment variables, MCP resour
 
 ## `config.json` keys
 
-Validated by `validateConfig` in `src/config/config.ts`. Invalid values raise `ConfigError`.
+Auto-created with defaults on first run if missing. Validated by `validateConfig` in `src/config/config.ts`. Invalid values for known keys raise `ConfigError`; unknown legacy keys are silently ignored.
 
 ### version
 
@@ -19,19 +19,6 @@ Configuration schema version. Must be `1`.
 - **Errors**: `ConfigError` for any value other than `1`.
 - **Learn**: [Guardrails](../learn.md#guardrails).
 
-### port
-
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const port: AppConfig['port'] = 28471;
-```
-
-Loopback port number stored in `config.json`. Must be an integer between `1` and `65535`.
-
-- **Default**: `28471`.
-- **Errors**: `ConfigError` when outside `1..65535` or non-integer.
-- **Learn**: [Tools and modes](../learn.md#tools-and-modes).
-
 ### allow_send
 
 ```ts
@@ -44,97 +31,6 @@ The [send switch](../learn.md#guardrails). Gates [`send_draft`](tools.md#send_dr
 - **Default**: `false`.
 - **Errors**: `ConfigError` if not a boolean.
 - **Learn**: [Guardrails](../learn.md#guardrails).
-
-### allowed_recipients
-
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const allowedRecipients: AppConfig['allowed_recipients'] = ['example.com', '*@partner.example.net'];
-```
-
-The [allowlist](../learn.md#guardrails) of permitted recipient patterns: exact email address, domain, `*@domain`, `*.domain`, or `/regex/`. An empty array permits all recipients.
-
-- **Default**: `[]`.
-- **Errors**: `ConfigError` if not a string array or if any `/regex/` fails to compile.
-- **Learn**: [Guardrails](../learn.md#guardrails).
-
-### shared_mailboxes
-
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const sharedMailboxes: AppConfig['shared_mailboxes'] = ['team@example.com'];
-```
-
-List of shared mailbox addresses permitted in `from_mailbox` on [`create_draft`](tools.md#create_draft) and [`reply_mail`](tools.md#reply_mail). Normalized to lowercase.
-
-- **Default**: `[]`.
-- **Errors**: `ConfigError` if not a string array.
-- **Learn**: [Guardrails](../learn.md#guardrails).
-
-### auto_launch_outlook
-
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const autoLaunch: AppConfig['auto_launch_outlook'] = false;
-```
-
-Reserved flag for automatic Outlook launch behavior.
-
-- **Default**: `false`.
-- **Errors**: `ConfigError` if not a boolean.
-- **Learn**: [Tools and modes](../learn.md#tools-and-modes).
-
-### start_outlook_at_logon
-
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const startAtLogon: AppConfig['start_outlook_at_logon'] = true;
-```
-
-Reserved flag indicating whether Outlook starts at user logon.
-
-- **Default**: `true`.
-- **Errors**: `ConfigError` if not a boolean.
-- **Learn**: [Tools and modes](../learn.md#tools-and-modes).
-
-### poll_interval_ms
-
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const pollIntervalMs: AppConfig['poll_interval_ms'] = 30_000;
-```
-
-Default polling interval in milliseconds stored in `config.json`. Must be an integer between `1000` and `3600000`.
-
-- **Default**: `30000`.
-- **Errors**: `ConfigError` when outside `1000..3600000` or non-integer.
-- **Learn**: [MCP events](../learn.md#mcp-events).
-
-### event_folders
-
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const eventFolders: AppConfig['event_folders'] = ['inbox'];
-```
-
-Mail folders configured for event monitoring.
-
-- **Default**: `["inbox"]`.
-- **Errors**: `ConfigError` if not a string array.
-- **Learn**: [MCP events](../learn.md#mcp-events).
-
-### log_level
-
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const logLevel: AppConfig['log_level'] = 'info';
-```
-
-Configured log verbosity: `"debug"`, `"info"`, `"warn"`, or `"error"`.
-
-- **Default**: `"info"`.
-- **Errors**: `ConfigError` for any other value.
-- **Learn**: [Tools and modes](../learn.md#tools-and-modes).
 
 ## Environment variables
 

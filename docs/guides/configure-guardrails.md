@@ -1,26 +1,21 @@
-# Configure sending and recipient allowlists
+# Configure sending guardrails
 
-Enable controlled email sending and restrict outgoing recipients using `config.json`.
+Enable controlled email sending using `config.json` and `confirm=true` on send tools.
 
 This guide assumes you understand [Guardrails](../learn.md#guardrails) and [Tools and modes](../learn.md#tools-and-modes).
 
 ## 1. Locate `config.json`
 
-`msoutlook-mcp` reads `config.json` from the OS configuration directory (`%LOCALAPPDATA%\msoutlook-mcp\config.json` on Windows, `$XDG_CONFIG_HOME/msoutlook-mcp/config.json` or `~/.config/msoutlook-mcp/config.json` elsewhere), or from [`MSOUTLOOK_MCP_HOME`](../reference/configuration.md#msoutlook_mcp_home) when set.
+`msoutlook-mcp` auto-creates `config.json` with safe defaults (`allow_send: false`) on first run. It reads `config.json` from the OS configuration directory (`%LOCALAPPDATA%\msoutlook-mcp\config.json` on Windows, `$XDG_CONFIG_HOME/msoutlook-mcp/config.json` or `~/.config/msoutlook-mcp/config.json` elsewhere), or from [`MSOUTLOOK_MCP_HOME`](../reference/configuration.md#msoutlook_mcp_home) when set.
 
-## 2. Set the send switch and allowlist
+## 2. Set the send switch
 
-Set [`allow_send`](../reference/configuration.md#allow_send) to `true` and list permitted recipients in [`allowed_recipients`](../reference/configuration.md#allowed_recipients).
+Set [`allow_send`](../reference/configuration.md#allow_send) to `true` to allow sending messages and meeting invitations.
 
 ```json
 {
   "version": 1,
-  "allow_send": true,
-  "allowed_recipients": [
-    "example.com",
-    "*@partner.example.net",
-    "alice@external.org"
-  ]
+  "allow_send": true
 }
 ```
 
@@ -46,18 +41,6 @@ msoutlook send_draft --entry_id "<entry_id>" --confirm true
 ```json
 {
   "version": 1,
-  "port": 28471,
-  "allow_send": true,
-  "allowed_recipients": [
-    "example.com",
-    "*@partner.example.net",
-    "alice@external.org"
-  ],
-  "shared_mailboxes": [],
-  "auto_launch_outlook": false,
-  "start_outlook_at_logon": true,
-  "poll_interval_ms": 30000,
-  "event_folders": ["inbox"],
-  "log_level": "info"
+  "allow_send": true
 }
 ```

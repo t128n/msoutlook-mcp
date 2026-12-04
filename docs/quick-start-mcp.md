@@ -1,31 +1,36 @@
 # Quick start: MCP server
 
-Connect an MCP client to `msoutlook-mcp`, sign in once through your browser, and read your Outlook inbox.
+Run one-command setup to auto-create `config.json`, sign in once through your browser, and connect your MCP client to `msoutlook-mcp`.
 
 This quick start assumes no prior reading.
 
-## 1. Add the server to your MCP client
+## 1. Run setup
 
-Add the `outlook` entry to your MCP client configuration (such as Claude Desktop, Cursor, or OpenCode).
+Run `msoutlook-mcp setup` to auto-create a default `config.json` (with sending disabled by default), sign in through Chrome or Edge if needed, and print the copy-paste MCP client snippet:
+
+```bash
+npx -y msoutlook-mcp@latest setup
+```
+
+<details>
+<summary>Alternative: add the MCP server manually</summary>
+
+You can also add the server to your MCP client first and ask your assistant to call [`outlook_login`](reference/tools.md#outlook_login). `config.json` is auto-created on first run.
+
+</details>
+
+## 2. Add the server to your MCP client
+
+Copy the printed JSON snippet into your MCP client configuration (such as Claude Desktop, Cursor, or Windsurf):
 
 ```json
 {
   "mcpServers": {
-    "outlook": {
+    "msoutlook": {
       "command": "npx",
       "args": ["-y", "msoutlook-mcp@latest"]
     }
   }
-}
-```
-
-## 2. Sign in through the browser
-
-Ask your assistant to call [`outlook_login`](reference/tools.md#outlook_login). The [MCP server](learn.md#tools-and-modes) opens Chrome or Edge to `https://outlook.cloud.microsoft/mail/` and saves an encrypted [session](learn.md#session-and-tokens).
-
-```json
-{
-  "force": false
 }
 ```
 
@@ -44,7 +49,7 @@ Call [`whoami`](reference/tools.md#whoami) to confirm your account, then call [`
 ```json
 {
   "mcpServers": {
-    "outlook": {
+    "msoutlook": {
       "command": "npx",
       "args": ["-y", "msoutlook-mcp@latest"],
       "env": {

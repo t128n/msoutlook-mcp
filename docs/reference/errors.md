@@ -78,11 +78,11 @@ The tool arguments or request payload failed validation or were rejected by the 
 
 ### GUARDRAIL_BLOCKED
 
-A safety guardrail (`allow_send`, `allowed_recipients`, `shared_mailboxes`, or `confirm=true`) blocked this write operation.
+A safety guardrail (`allow_send` or `confirm=true`) blocked this write operation.
 
 - **Retryable**: `false`
 - **Reportable**: `false` — intentional safety block; do not file a bug report.
-- **How to fix**: Update `config.json` guardrails/allowlist or pass `confirm=true` when intentionally performing a state-changing action.
+- **How to fix**: Enable `allow_send` in `config.json` or pass `confirm=true` when intentionally performing a state-changing action.
 - **Learn**: [Guardrails](../learn.md#guardrails).
 
 ## Upstream API, network, and runtime errors
