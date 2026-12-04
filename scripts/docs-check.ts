@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { DEFAULT_CONFIG } from "../src/config/config.js";
+import { DIAGNOSTIC_CODES } from "../src/diagnostics/catalog.js";
 import { Guardrails } from "../src/config/guardrails.js";
 import { appPaths } from "../src/config/paths.js";
 import { EVENT_TYPES } from "../src/events/event-types.js";
@@ -24,7 +25,7 @@ const DOCS_DIR = path.join(ROOT, "docs");
 const URLS_FILE = path.join(DOCS_DIR, "urls.json");
 const REDIRECTS_FILE = path.join(DOCS_DIR, "redirects.json");
 
-const NON_CODE_LANGS = new Set(["bash", "sh", "shell", "text", "output", "console", "pseudocode"]);
+const NON_CODE_LANGS = new Set(["bash", "sh", "shell", "text", "output", "console", "pseudocode", "mermaid"]);
 
 const ENV_VARS = [
   "OUTLOOK_EVENTS",
@@ -47,7 +48,7 @@ function walkDocs(dir: string): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === "release-notes") continue;
+      if (entry.name === "release-notes" || (dir === DOCS_DIR && entry.name === "agents")) continue;
       out.push(...walkDocs(full));
     } else if (entry.isFile() && entry.name.endsWith(".md") && entry.name !== "release.md") {
       out.push(full);
@@ -58,6 +59,12 @@ function walkDocs(dir: string): string[] {
 
 function rel(filePath: string): string {
   return path.relative(ROOT, filePath).split(path.sep).join("/");
+}
+
+function stripFrontmatter(markdown: string): string {
+  return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, (match) =>
+    match.replace(/[^\r\n]/g, "")
+  );
 }
 
 /** GitHub-compatible heading slug. */
@@ -73,7 +80,7 @@ function slugify(heading: string): string {
 
 function extractAnchors(markdown: string): Set<string> {
   const anchors = new Set<string>();
-  const lines = markdown.split(/\r?\n/);
+  const lines = stripFrontmatter(markdown).split(/\r?\n/);
   let inFence = false;
   for (const line of lines) {
     if (/^```/.test(line.trim())) {
@@ -98,6 +105,7 @@ function getPublicSurface(): {
   envVars: Set<string>;
   resources: Set<string>;
   events: Set<string>;
+  errorCodes: Set<string>;
   all: Set<string>;
 } {
   const registry = createTools({
@@ -111,13 +119,14 @@ function getPublicSurface(): {
   const envVars = new Set(ENV_VARS);
   const resources = new Set(MCP_RESOURCES);
   const events = new Set(EVENT_TYPES.map((e) => e.name));
-  const all = new Set([...tools, ...configKeys, ...envVars, ...resources, ...events]);
-  return { tools, configKeys, envVars, resources, events, all };
+  const errorCodes = new Set(DIAGNOSTIC_CODES.map((c) => String(c)));
+  const all = new Set([...tools, ...configKeys, ...envVars, ...resources, ...events, ...errorCodes]);
+  return { tools, configKeys, envVars, resources, events, errorCodes, all };
 }
 
 function extractFencedBlocks(markdown: string): { lang: string; code: string; line: number }[] {
   const blocks: { lang: string; code: string; line: number }[] = [];
-  const lines = markdown.split(/\r?\n/);
+  const lines = stripFrontmatter(markdown).split(/\r?\n/);
   let inFence = false;
   let lang = "";
   let startLine = 0;
@@ -256,7 +265,7 @@ function checkExamples(files: string[]): Finding[] {
 
 function extractH3Entries(markdown: string): { name: string; body: string }[] {
   const entries: { name: string; body: string }[] = [];
-  const lines = markdown.split(/\r?\n/);
+  const lines = stripFrontmatter(markdown).split(/\r?\n/);
   let current: { name: string; lines: string[] } | null = null;
   let inFence = false;
 
@@ -330,6 +339,24 @@ function checkCoverage(surface: ReturnType<typeof getPublicSurface>): Finding[] 
     }
   }
 
+  const errorsMd = path.join(DOCS_DIR, "reference", "errors.md");
+  if (!fs.existsSync(errorsMd)) {
+    findings.push({ check: "coverage", file: rel(errorsMd), message: "Missing docs/reference/errors.md" });
+  } else {
+    const errorEntries = extractH3Entries(fs.readFileSync(errorsMd, "utf8")).map((e) => e.name);
+    const documentedErrors = new Set(errorEntries);
+    for (const code of surface.errorCodes) {
+      if (!documentedErrors.has(code)) {
+        findings.push({ check: "coverage", file: rel(errorsMd), message: `Missing error code entry: ${code}` });
+      }
+    }
+    for (const code of errorEntries) {
+      if (!surface.errorCodes.has(code)) {
+        findings.push({ check: "coverage", file: rel(errorsMd), message: `Stale error code entry (not in catalog): ${code}` });
+      }
+    }
+  }
+
   return findings;
 }
 
@@ -338,7 +365,7 @@ function checkCrossLinks(files: string[], surface: ReturnType<typeof getPublicSu
 
   for (const file of files) {
     const r = rel(file);
-    const content = fs.readFileSync(file, "utf8");
+    const content = stripFrontmatter(fs.readFileSync(file, "utf8"));
 
     if (r === "docs/learn.md" || r.startsWith("docs/quick-start-") || r.startsWith("docs/guides/")) {
       const lines = content.split(/\r?\n/);
@@ -359,7 +386,7 @@ function checkCrossLinks(files: string[], surface: ReturnType<typeof getPublicSu
           if (!surface.all.has(token)) continue;
           const before = line.slice(0, match.index);
           const after = line.slice(match.index + match[0].length);
-          const isLinked = before.endsWith("[") && /^\]\([^)]*reference\/(tools|configuration)\.md#[^)]+\)/.test(after);
+          const isLinked = before.endsWith("[") && /^\]\([^)]*reference\/(tools|configuration|errors)\.md#[^)]+\)/.test(after);
           if (!isLinked) {
             findings.push({
               check: "cross-links",
@@ -409,7 +436,7 @@ function checkLinks(files: string[]): Finding[] {
   };
 
   for (const file of files) {
-    const content = fs.readFileSync(file, "utf8");
+    const content = stripFrontmatter(fs.readFileSync(file, "utf8"));
     const lines = content.split(/\r?\n/);
     let inFence = false;
     for (let i = 0; i < lines.length; i++) {
