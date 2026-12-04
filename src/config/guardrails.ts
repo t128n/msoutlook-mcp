@@ -1,22 +1,17 @@
 import { type AppConfig, loadConfig } from "./config.js";
-import { type AllowlistResult, checkRecipients } from "./matcher.js";
 import type { AppPaths } from "./paths.js";
 
 /** Guardrail model ported from Astral0/outlook-com-mcp (MIT); see NOTICE. */
 export interface GuardrailsStatus {
   allow_send_direct: boolean;
-  allowed_recipients: string[];
-  allowed_send_on_behalf_of: string[];
-  unrestricted: boolean;
   policy: string;
 }
 
 export type SendCheck = { ok: true } | { ok: false; code: "ALLOW_SEND_DISABLED"; message: string };
 
 /**
- * The send switch and the allowlist are read from disk at check time, not at
- * startup, so flipping either needs no restart. A draft edited in Outlook is
- * checked again immediately before `Send()`.
+ * The send switch is read from disk at check time, not at startup, so flipping
+ * it needs no restart.
  */
 export class Guardrails {
   private readonly config: () => AppConfig;
@@ -33,18 +28,9 @@ export class Guardrails {
     const config = this.config();
     return {
       allow_send_direct: config.allow_send,
-      allowed_recipients: [...config.allowed_recipients],
-      allowed_send_on_behalf_of: [...config.shared_mailboxes],
-      unrestricted: config.allowed_recipients.length === 0,
       policy:
-        "create_draft never sends. Sending requires the switch (config allow_send) and confirm=true, " +
-        "and every To, Cc and Bcc address is checked against the allowlist at send time. " +
-        "An empty allowlist means no restriction.",
+        "create_draft never sends. Sending requires allow_send=true in config.json and confirm=true.",
     };
-  }
-
-  checkRecipients(recipients: string[]): AllowlistResult {
-    return checkRecipients(this.config().allowed_recipients, recipients);
   }
 
   canSend(): SendCheck {
@@ -54,12 +40,7 @@ export class Guardrails {
       code: "ALLOW_SEND_DISABLED",
       message:
         "Sending is disabled. The draft is still saved; review it in Outlook and click Send, " +
-        "or enable sending with: msoutlook-mcp config set allow-send on",
+        "or enable sending by setting allow_send: true in config.json.",
     };
-  }
-
-  sharedMailboxAllowed(name: string): boolean {
-    const wanted = name.toLowerCase();
-    return this.config().shared_mailboxes.some((value) => value.toLowerCase() === wanted);
   }
 }

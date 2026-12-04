@@ -122,11 +122,11 @@ const CATALOG_ENTRIES: Record<ErrorCode, CatalogEntry> = {
     suggestions: ['Retry the operation.', 'Reduce limit/page size or narrow the query.'],
   },
   [ErrorCode.GUARDRAIL_BLOCKED]: {
-    why: 'A safety guardrail (allow_send, recipient allowlist, shared_mailboxes, or confirm=true) blocked this write.',
-    fix: 'Update config.json guardrails/allowlist or pass confirm=true when intentionally sending.',
+    why: 'A safety guardrail (allow_send or confirm=true) blocked this write.',
+    fix: 'Set allow_send: true in config.json or pass confirm=true when intentionally sending.',
     retryable: false,
     reportable: false,
-    suggestions: ['Check recipient allowlist or set confirm=true / allow-send config.'],
+    suggestions: ['Set confirm=true or enable allow_send in config.json.'],
   },
   [ErrorCode.UNKNOWN]: {
     why: 'An unexpected or unclassified error occurred inside msoutlook-mcp.',

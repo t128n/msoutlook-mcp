@@ -38,7 +38,7 @@ export function healthTools(ctx: ToolContext) {
 
     tool(
       "guardrails_status",
-      "Current guardrails configuration: allowed recipients, sending switch, and policies.",
+      "Current guardrails configuration: sending switch and policies.",
       schemaObject({}, []),
       async () => {
         return ok(ctx.guardrails.status());
