@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Error & Diagnostic Reference
+    url: https://t128n.github.io/msoutlook-mcp/reference/errors/
+    about: Look up diagnostic codes, causes, and remediation steps before filing a bug report.

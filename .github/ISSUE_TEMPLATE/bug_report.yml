@@ -1,0 +1,105 @@
+name: Bug Report
+description: Report an unexpected error, upstream API schema change, or bug in msoutlook-mcp
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **PRIVACY WARNING — DO NOT PASTE SENSITIVE DATA**
+        >
+        > Before submitting this issue, verify that you have **NOT** included any:
+        > - OAuth, Bearer, or JWT tokens (`eyJ...`, `Bearer ...`)
+        > - Session cookies (`Cookie`, `Set-Cookie`)
+        > - Email addresses, display names, or tenant/user IDs
+        > - Private email subjects, message bodies, attachments, or calendar event details
+        >
+        > Diagnostic payloads emitted by `msoutlook-mcp` are automatically redacted, but any manually added text or logs must also be sanitized.
+
+  - type: dropdown
+    id: diagnostic_code
+    attributes:
+      label: Diagnostic / Error Code
+      description: Select the diagnostic code from the msoutlook-mcp error response (see https://t128n.github.io/msoutlook-mcp/reference/errors/).
+      options:
+        - AUTH_REQUIRED
+        - AUTH_EXPIRED
+        - ACCESS_DENIED
+        - RATE_LIMITED
+        - NOT_FOUND
+        - INVALID_INPUT
+        - API_ERROR
+        - API_SCHEMA_CHANGED
+        - BROWSER_ERROR
+        - NETWORK_ERROR
+        - TIMEOUT
+        - GUARDRAIL_BLOCKED
+        - UNKNOWN
+    validations:
+      required: true
+
+  - type: input
+    id: tool_name
+    attributes:
+      label: MCP Tool Name
+      description: The name of the msoutlook-mcp tool that failed.
+      placeholder: e.g., outlook_list_emails, outlook_read_email, outlook_login
+    validations:
+      required: true
+
+  - type: dropdown
+    id: api_backend
+    attributes:
+      label: API Backend
+      description: Which Microsoft API or automation backend was handling the request?
+      options:
+        - Exchange REST v2.0
+        - Microsoft Graph v1.0
+        - Substrate
+        - Outlook Web Playwright
+        - Unknown
+    validations:
+      required: true
+
+  - type: textarea
+    id: error_details
+    attributes:
+      label: Redacted Error Summary / Details
+      description: Paste the sanitized diagnostic summary or redacted error details. Double-check that no secrets or PII remain.
+      placeholder: |
+        Code: API_SCHEMA_CHANGED
+        Message: Unexpected response shape from upstream API (redacted)
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Provide your msoutlook-mcp version, Node.js version, and operating system.
+      placeholder: |
+        - msoutlook-mcp version: 0.3.1
+        - Node.js version: v20.x.x
+        - OS: macOS / Linux / Windows
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Describe the sanitized tool arguments or sequence of actions that triggered the error.
+      placeholder: |
+        1. Call tool ...
+        2. Observe diagnostic error ...
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: redaction_confirmed
+    attributes:
+      label: Privacy & Redaction Confirmation
+      description: Please confirm that all sensitive data has been removed.
+      options:
+        - label: I confirm that this report contains NO tokens, cookies, email addresses, or private message content.
+          required: true
