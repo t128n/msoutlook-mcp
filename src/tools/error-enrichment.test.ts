@@ -93,8 +93,15 @@ describe('MCP tool error enrichment', () => {
 
     const url = new URL(data.reportIssue.newIssueUrl);
     expect(url.origin + url.pathname).toBe('https://github.com/t128n/msoutlook-mcp/issues/new');
+    expect(url.searchParams.get('template')).toBe('bug_report.yml');
     expect(url.searchParams.get('title')).toContain('API_SCHEMA_CHANGED');
-    expect(url.searchParams.get('body')).toBe(data.reportIssue.template);
+    expect(url.searchParams.get('diagnostic_code')).toBe('API_SCHEMA_CHANGED');
+    expect(url.searchParams.get('tool_name')).toBe('schema_fail');
+    expect(url.searchParams.get('api_backend')).toBe('Microsoft Graph v1.0');
+    expect(url.searchParams.get('error_details')).toContain('Expected array in Graph response.value');
+    expect(url.searchParams.get('environment')).toContain('0.3.1');
+    expect(url.searchParams.get('environment')).toContain(process.version);
+    expect(url.searchParams.get('body')).toBeNull();
 
     const crashRes = await registry.call('crash_fail', {});
     const crashData = crashRes.data as Record<string, any>;
@@ -103,6 +110,13 @@ describe('MCP tool error enrichment', () => {
     expect(crashData.reportIssue).toBeDefined();
     expect(crashData.reportIssue.repository).toBe('t128n/msoutlook-mcp');
     expect(crashData.reportIssue.template).toContain('crash_fail');
+
+    const crashUrl = new URL(crashData.reportIssue.newIssueUrl);
+    expect(crashUrl.searchParams.get('template')).toBe('bug_report.yml');
+    expect(crashUrl.searchParams.get('diagnostic_code')).toBe('UNKNOWN');
+    expect(crashUrl.searchParams.get('tool_name')).toBe('crash_fail');
+    expect(crashUrl.searchParams.get('api_backend')).toBe('Unknown');
+    expect(crashUrl.searchParams.get('error_details')).toContain('Unexpected null pointer');
   });
 
   it('redacts tokens, JWTs, cookies, emails, and sensitive detail fields from error responses and reportIssue', async () => {

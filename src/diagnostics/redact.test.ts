@@ -37,6 +37,28 @@ describe('redactString', () => {
     expect(result).toContain('set-cookie: [REDACTED]');
     expect(result).toContain('[REDACTED_EMAIL]');
   });
+
+  it('redacts tenant and user GUIDs in Microsoft auth and API URL paths', () => {
+    const tenantGuid = '12345678-90ab-cdef-1234-567890abcdef';
+    const userGuid = 'ABCDEF12-3456-7890-ABCD-EF1234567890';
+    const tenantGuid2 = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    const input = [
+      `https://login.microsoftonline.com/${tenantGuid}/oauth2/v2.0/token`,
+      `https://graph.microsoft.com/v1.0/users/${userGuid}/messages`,
+      `https://api.example.com/tenants/${tenantGuid2}/config`,
+      'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+    ].join('\n');
+
+    const result = redactString(input);
+
+    expect(result).not.toContain(tenantGuid);
+    expect(result).not.toContain(userGuid);
+    expect(result).not.toContain(tenantGuid2);
+    expect(result).toContain('https://login.microsoftonline.com/[REDACTED_GUID]/oauth2/v2.0/token');
+    expect(result).toContain('https://graph.microsoft.com/v1.0/users/[REDACTED_GUID]/messages');
+    expect(result).toContain('https://api.example.com/tenants/[REDACTED_GUID]/config');
+    expect(result).toContain('https://login.microsoftonline.com/common/oauth2/v2.0/authorize');
+  });
 });
 
 describe('redactValue', () => {

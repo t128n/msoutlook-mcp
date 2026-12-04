@@ -4,6 +4,8 @@ const COOKIE_HEADER_PATTERN = /\b(set-cookie|cookie)\s*:\s*[^\r\n]*/gi;
 const EMAIL_PATTERN = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 const SENSITIVE_PARAM_PATTERN =
   /\b(access_token|refresh_token|id_token|client_secret|password|secret|api_key|apikey|token|authorization)=([^&\s"']+)/gi;
+const TENANT_USER_GUID_PATH_PATTERN =
+  /(login\.microsoftonline\.com\/|\/(?:tenants?|users?)\/)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
 const SENSITIVE_KEYS = new Set([
   'authorization',
@@ -50,7 +52,8 @@ export function redactString(input: string): string {
     .replace(JWT_PATTERN, '[REDACTED_JWT]')
     .replace(COOKIE_HEADER_PATTERN, '$1: [REDACTED]')
     .replace(EMAIL_PATTERN, '[REDACTED_EMAIL]')
-    .replace(SENSITIVE_PARAM_PATTERN, '$1=[REDACTED]');
+    .replace(SENSITIVE_PARAM_PATTERN, '$1=[REDACTED]')
+    .replace(TENANT_USER_GUID_PATH_PATTERN, '$1[REDACTED_GUID]');
 }
 
 /**

@@ -1,7 +1,7 @@
 import type { AppPaths } from "../config/paths.js";
 import type { Guardrails } from "../config/guardrails.js";
 import type { McpError } from "../types/errors.js";
-import { buildEnrichedErrorData } from "../diagnostics/index.js";
+import { buildEnrichedErrorData, type DiagnosticContext } from "../diagnostics/index.js";
 
 export type JsonSchema = Record<string, unknown>;
 
@@ -39,7 +39,7 @@ export function fail(
   code: string,
   message?: string,
   detail?: Record<string, unknown>,
-  context?: { toolName?: string; version?: string; apiContext?: string },
+  context?: DiagnosticContext,
 ): ToolResponse {
   return {
     data: buildEnrichedErrorData({
@@ -56,7 +56,7 @@ export function fail(
 
 export function responseForError(
   e: unknown,
-  context?: { toolName?: string; version?: string; apiContext?: string },
+  context?: DiagnosticContext,
 ): ToolResponse {
   if (e instanceof ToolArgumentError) return fail("INVALID_ARGUMENT", e.message, undefined, context);
   if (e && typeof e === 'object' && 'code' in e && 'message' in e) {
@@ -101,7 +101,7 @@ export class ToolRegistry {
 
   async call(name: string, args: Record<string, unknown> = {}): Promise<ToolResponse> {
     const tool = this.tools.get(name);
-    const context = { toolName: name, version: this.version };
+    const context: DiagnosticContext = { toolName: name, version: this.version };
     if (!tool) return responseForError(new ToolArgumentError(`unknown tool "${name}"`), context);
     try {
       const response = await tool.handler(args);

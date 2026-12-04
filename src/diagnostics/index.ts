@@ -11,6 +11,7 @@ export {
   ISSUE_REPOSITORY,
   buildEnrichedErrorData,
   resolveDiagnosticCode,
+  type DiagnosticContext,
   type EnrichErrorOptions,
   type ReportIssuePayload,
 } from './enrich.js';
