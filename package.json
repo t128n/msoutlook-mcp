@@ -22,7 +22,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "cli": "tsx src/cli.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "docs:check": "tsx scripts/docs-check.ts",
+    "docs:urls": "tsx scripts/docs-check.ts --update-urls"
   },
   "keywords": [
     "mcp",

@@ -1,0 +1,8 @@
+{
+  "docs/cli.md": "docs/quick-start-cli.md",
+  "docs/tools.md": "docs/reference/tools.md",
+  "docs/events.md": "docs/guides/enable-mcp-events.md",
+  "docs/smoke.md": "docs/learn.md",
+  "docs/spike-com.md": "docs/learn.md",
+  "docs/windows-checklist.md": "docs/learn.md"
+}

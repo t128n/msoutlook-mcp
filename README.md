@@ -132,6 +132,15 @@ Set `OUTLOOK_EVENTS=1` to enable real-time event notifications under SEP-3415 (`
 
 ---
 
+## Documentation
+
+- **Quick Starts**: [MCP server](docs/quick-start-mcp.md) | [CLI](docs/quick-start-cli.md)
+- **Learn**: [Concepts and architecture](docs/learn.md) | [Glossary](GLOSSARY.md)
+- **Guides**: [Configure guardrails](docs/guides/configure-guardrails.md) | [Enable MCP Events](docs/guides/enable-mcp-events.md) | [Paginate mail](docs/guides/paginate-mail.md)
+- **Reference**: [Tools](docs/reference/tools.md) | [Configuration, env, resources, and events](docs/reference/configuration.md)
+
+---
+
 ## Development
 
 ```bash
