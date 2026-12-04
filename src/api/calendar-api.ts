@@ -2,7 +2,7 @@
  * Calendar API operations via Microsoft Graph.
  */
 
-import { graphRequest } from './graph-client.js';
+import { graphRequest, expectGraphList } from './graph-client.js';
 import { type Result, ok, err } from '../types/result.js';
 import { ErrorCode, createError, type McpError } from '../types/errors.js';
 
@@ -67,7 +67,10 @@ export async function listEvents(options: {
   const res = await graphRequest<any>(endpoint);
   if (!res.ok) return res;
 
-  const events = (res.value.value || []).map(mapEvent);
+  const listRes = expectGraphList(res.value, 'GET /me/calendarView');
+  if (!listRes.ok) return listRes;
+
+  const events = listRes.value.map(mapEvent);
   return ok(events);
 }
 

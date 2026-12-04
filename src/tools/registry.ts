@@ -1,6 +1,7 @@
 import type { AppPaths } from "../config/paths.js";
 import type { Guardrails } from "../config/guardrails.js";
 import type { McpError } from "../types/errors.js";
+import { buildEnrichedErrorData } from "../diagnostics/index.js";
 
 export type JsonSchema = Record<string, unknown>;
 
@@ -34,29 +35,52 @@ export function ok(data: unknown): ToolResponse {
   return { data };
 }
 
-export function fail(code: string, message?: string, detail?: Record<string, unknown>): ToolResponse {
+export function fail(
+  code: string,
+  message?: string,
+  detail?: Record<string, unknown>,
+  context?: { toolName?: string; version?: string; apiContext?: string },
+): ToolResponse {
   return {
-    data: { error: code, ...(message ? { message } : {}), ...(detail ?? {}) },
+    data: buildEnrichedErrorData({
+      code,
+      message,
+      detail,
+      toolName: context?.toolName,
+      version: context?.version,
+      apiContext: context?.apiContext,
+    }),
     isError: true,
   };
 }
 
-export function responseForError(e: unknown): ToolResponse {
-  if (e instanceof ToolArgumentError) return fail("INVALID_ARGUMENT", e.message);
+export function responseForError(
+  e: unknown,
+  context?: { toolName?: string; version?: string; apiContext?: string },
+): ToolResponse {
+  if (e instanceof ToolArgumentError) return fail("INVALID_ARGUMENT", e.message, undefined, context);
   if (e && typeof e === 'object' && 'code' in e && 'message' in e) {
     const err = e as McpError;
-    return fail(err.code, err.message, {
-      retryable: err.retryable,
-      suggestions: err.suggestions,
-    });
+    return fail(
+      err.code,
+      err.message,
+      {
+        retryable: err.retryable,
+        ...(err.retryAfterMs !== undefined ? { retryAfterMs: err.retryAfterMs } : {}),
+        suggestions: err.suggestions,
+      },
+      context,
+    );
   }
-  return fail("INTERNAL_ERROR", e instanceof Error ? e.message : String(e));
+  return fail("INTERNAL_ERROR", e instanceof Error ? e.message : String(e), undefined, context);
 }
 
 export class ToolRegistry {
   private readonly tools = new Map<string, ToolDefinition>();
+  private readonly version?: string;
 
-  constructor(definitions: ToolDefinition[]) {
+  constructor(definitions: ToolDefinition[], options?: { version?: string }) {
+    this.version = options?.version;
     for (const tool of definitions) {
       if (this.tools.has(tool.name)) throw new Error(`duplicate tool ${tool.name}`);
       this.tools.set(tool.name, tool);
@@ -77,11 +101,23 @@ export class ToolRegistry {
 
   async call(name: string, args: Record<string, unknown> = {}): Promise<ToolResponse> {
     const tool = this.tools.get(name);
-    if (!tool) return responseForError(new ToolArgumentError(`unknown tool "${name}"`));
+    const context = { toolName: name, version: this.version };
+    if (!tool) return responseForError(new ToolArgumentError(`unknown tool "${name}"`), context);
     try {
-      return await tool.handler(args);
+      const response = await tool.handler(args);
+      if (response.isError && response.data && typeof response.data === 'object' && 'error' in response.data) {
+        const rawData = response.data as Record<string, unknown>;
+        const { error, message, ...rest } = rawData;
+        return fail(
+          String(error),
+          typeof message === 'string' ? message : undefined,
+          rest,
+          context,
+        );
+      }
+      return response;
     } catch (e) {
-      return responseForError(e);
+      return responseForError(e, context);
     }
   }
 }

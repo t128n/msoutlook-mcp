@@ -25,5 +25,5 @@ function createTools(ctx: ToolContext): ToolRegistry {
     ...calendarWriteTools(ctx),
     ...ruleTools(ctx),
     ...contactTools(ctx),
-  ]);
+  ], { version: ctx.version });
 }
