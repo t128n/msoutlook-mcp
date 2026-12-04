@@ -1,12 +1,16 @@
 import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
 import starlight from '@astrojs/starlight';
-import { remarkMermaidAndLinks } from './src/plugins/remark-mermaid-and-links.mjs';
+import { pele } from 'astro-pele';
+import { remarkDocsLinks } from './src/plugins/remark-docs-links.mjs';
 
 export default defineConfig({
   site: 'https://t128n.github.io',
   base: '/msoutlook-mcp',
   markdown: {
-    remarkPlugins: [remarkMermaidAndLinks],
+    processor: satteri({
+      mdastPlugins: [remarkDocsLinks()],
+    }),
   },
   integrations: [
     starlight({
@@ -20,9 +24,7 @@ export default defineConfig({
           href: 'https://github.com/t128n/msoutlook-mcp',
         },
       ],
-      components: {
-        Footer: './src/components/Footer.astro',
-      },
+      customCss: ['astro-pele/theme.css'],
       sidebar: [
         {
           label: 'Getting Started',
@@ -51,5 +53,6 @@ export default defineConfig({
         },
       ],
     }),
+    pele(),
   ],
 });
