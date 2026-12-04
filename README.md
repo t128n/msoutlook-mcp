@@ -62,7 +62,7 @@ The server creates `config.json` on first run with `allow_send: false`. If you s
 ## How it works
 
 1. `outlook_login` launches a system browser context (Edge on Windows, Chrome on macOS/Linux) to `https://outlook.cloud.microsoft/mail/`.
-2. The server extracts, decrypts (MSAL v4+), and stores session cookies and Microsoft Authentication Library (MSAL) cache entries in `~/.outlook-mcp-server/` with AES-256-GCM encryption.
+2. The server extracts, decrypts (MSAL v4+), and stores session cookies and Microsoft Authentication Library (MSAL) cache entries in `$XDG_STATE_HOME/msoutlook-mcp` (`~/.local/state/msoutlook-mcp` by default on macOS and Linux, `%LOCALAPPDATA%\msoutlook-mcp` on Windows, or `MSOUTLOOK_MCP_HOME`) with AES-256-GCM encryption.
 3. Routine operations call Microsoft Graph REST endpoints (`https://graph.microsoft.com/v1.0/`) using the first-party Bearer token.
 4. Expiring tokens refresh automatically over HTTP via Azure AD OAuth2 token endpoint (`login.microsoftonline.com`), falling back to headless browser SSO if needed.
 

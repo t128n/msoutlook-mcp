@@ -31,7 +31,7 @@ This reference documents the upstream Microsoft APIs and browser automation surf
 
 - **Origin**: `https://outlook.cloud.microsoft/mail/` (and `outlook.office.com`)
 - **Role**: Interactive sign-in for [`outlook_login`](tools.md#outlook_login) and headless single sign-on (SSO) fallback when direct HTTP token refresh fails ([`src/browser/auth.ts`](../../src/browser/auth.ts), [`src/browser/context.ts`](../../src/browser/context.ts)).
-- **Persistence**: Saves browser cookies and MSAL `localStorage` entries (encrypted with AES-256-GCM) under `~/.outlook-mcp-server/` (or `MSOUTLOOK_MCP_HOME`).
+- **Persistence**: Saves browser cookies and MSAL `localStorage` entries (encrypted with AES-256-GCM) under `$XDG_STATE_HOME/msoutlook-mcp` (`~/.local/state/msoutlook-mcp` by default on macOS and Linux), `%LOCALAPPDATA%\msoutlook-mcp` on Windows, or [`MSOUTLOOK_MCP_HOME`](configuration.md#msoutlook_mcp_home).
 - **Learn**: [Session and tokens](../learn.md#session-and-tokens)
 
 ## Sequence diagrams
