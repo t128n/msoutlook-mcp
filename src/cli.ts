@@ -3,10 +3,10 @@
  * Standalone CLI for Microsoft Outlook.
  */
 
-import { OutlookServer } from './server.js';
 import { createTools } from './tools/index.js';
 import { Guardrails } from './config/guardrails.js';
 import { appPaths } from './config/paths.js';
+import { runSetup } from './setup.js';
 
 function parseArgs(args: string[]): { command?: string; params: Record<string, unknown> } {
   if (args.length === 0) return { params: {} };
@@ -51,10 +51,16 @@ async function main() {
   if (!command || command === 'help' || command === '--help' || command === '-h') {
     console.log('msoutlook CLI - Microsoft Outlook MCP & Tool Interface\n');
     console.log('Available Commands / Tools:');
+    console.log(`  ${'setup'.padEnd(24)} Ensure config exists, sign in if needed, and print MCP client config`);
     for (const t of registry.list()) {
       console.log(`  ${t.name.padEnd(24)} ${t.description.split('.')[0]}`);
     }
     console.log('\nUsage: msoutlook <command> [--key value]');
+    return;
+  }
+
+  if (command === 'setup') {
+    await runSetup({ force: Boolean(params.force), paths, registry });
     return;
   }
 

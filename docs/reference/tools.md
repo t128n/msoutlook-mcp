@@ -59,10 +59,10 @@ declare const registry: ToolRegistry;
 const res = await registry.call('guardrails_status', {});
 ```
 
-Return the current [send switch](../learn.md#guardrails), [allowlist](../learn.md#guardrails), and `shared_mailboxes` policy read from disk.
+Return the current [send switch](../learn.md#guardrails) policy read from disk.
 
 - **Parameters**: none.
-- **Returns**: `{ allow_send_direct, allowed_recipients, allowed_send_on_behalf_of, unrestricted, policy }`.
+- **Returns**: `{ allow_send_direct, policy }`.
 - **Errors**: `INTERNAL_ERROR` if `config.json` is invalid or unreadable.
 - **Learn**: [Guardrails](../learn.md#guardrails).
 
@@ -183,7 +183,7 @@ declare const registry: ToolRegistry;
 const res = await registry.call('send_draft', { entry_id: '<entry_id>', confirm: true });
 ```
 
-Send an existing [draft](../learn.md#guardrails). Requires `confirm=true`, [`allow_send`](configuration.md#allow_send) enabled, and a fresh [allowlist](../learn.md#guardrails) check.
+Send an existing [draft](../learn.md#guardrails). Requires `confirm=true` and [`allow_send`](configuration.md#allow_send) enabled.
 
 - **Parameters**: `entry_id: string` (required), `confirm?: boolean` (default `false`).
 - **Returns**: `{ entry_id, status: "SENT" }`.
@@ -325,7 +325,7 @@ const res = await registry.call('create_event_draft', {
 });
 ```
 
-Create a [draft](../learn.md#guardrails) calendar event without sending invitations. Attendees are checked against the [allowlist](../learn.md#guardrails).
+Create a [draft](../learn.md#guardrails) calendar event without sending invitations.
 
 - **Parameters**: `subject: string` (required), `start: string` (required), `end: string` (required), `location?: string`, `body?: string`, `attendees?: string`.
 - **Returns**: `{ entry_id, status: "DRAFT_CREATED" }`.
@@ -340,7 +340,7 @@ declare const registry: ToolRegistry;
 const res = await registry.call('send_event_invites', { entry_id: '<entry_id>', confirm: true });
 ```
 
-Send meeting invitations for a draft calendar event. Requires `confirm=true`, [`allow_send`](configuration.md#allow_send) enabled, and a fresh [allowlist](../learn.md#guardrails) check.
+Send meeting invitations for a draft calendar event. Requires `confirm=true` and [`allow_send`](configuration.md#allow_send) enabled.
 
 - **Parameters**: `entry_id: string` (required), `confirm?: boolean` (default `false`).
 - **Returns**: `{ entry_id, status: "INVITES_SENT" }`.
@@ -392,7 +392,7 @@ const res = await registry.call('create_rule', {
 });
 ```
 
-Create an inbox rule. Requires `confirm=true`; rules with `forward_to` also require [`allow_send`](configuration.md#allow_send) and pass the [allowlist](../learn.md#guardrails).
+Create an inbox rule. Requires `confirm=true`; rules with `forward_to` also require [`allow_send`](configuration.md#allow_send).
 
 - **Parameters**: `name: string` (required), `sequence?: integer` (default `1`), `conditions: object` (required), `actions: object` (required), `confirm?: boolean` (default `false`).
 - **Returns**: `{ rule_id, status: "CREATED" }`.

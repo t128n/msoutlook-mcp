@@ -4,5 +4,18 @@
   "docs/events.md": "docs/guides/enable-mcp-events.md",
   "docs/smoke.md": "docs/learn.md",
   "docs/spike-com.md": "docs/learn.md",
-  "docs/windows-checklist.md": "docs/learn.md"
+  "docs/windows-checklist.md": "docs/learn.md",
+  "docs/reference/configuration.md#port": "docs/reference/configuration.md",
+  "docs/reference/configuration.md#allowed_recipients": "docs/reference/configuration.md#allow_send",
+  "docs/reference/configuration.md#shared_mailboxes": "docs/reference/configuration.md#allow_send",
+  "docs/reference/configuration.md#auto_launch_outlook": "docs/reference/configuration.md",
+  "docs/reference/configuration.md#start_outlook_at_logon": "docs/reference/configuration.md",
+  "docs/reference/configuration.md#poll_interval_ms": "docs/reference/configuration.md",
+  "docs/reference/configuration.md#event_folders": "docs/reference/configuration.md",
+  "docs/reference/configuration.md#log_level": "docs/reference/configuration.md",
+  "docs/guides/configure-guardrails.md#configure-sending-and-recipient-allowlists": "docs/guides/configure-guardrails.md#configure-sending-guardrails",
+  "docs/guides/configure-guardrails.md#2-set-the-send-switch-and-allowlist": "docs/guides/configure-guardrails.md#2-set-the-send-switch",
+  "docs/quick-start-mcp.md#1-add-the-server-to-your-mcp-client": "docs/quick-start-mcp.md#2-add-the-server-to-your-mcp-client",
+  "docs/quick-start-mcp.md#2-sign-in-through-the-browser": "docs/quick-start-mcp.md#1-run-setup",
+  "docs/quick-start-cli.md#2-sign-in-and-check-status": "docs/quick-start-cli.md#2-run-setup-and-check-status"
 }

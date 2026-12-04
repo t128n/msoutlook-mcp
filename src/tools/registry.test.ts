@@ -7,15 +7,7 @@ describe('Tool Registry', () => {
   const paths = appPaths();
   const guardrails = new Guardrails({
     version: 1,
-    port: 28471,
     allow_send: false,
-    allowed_recipients: ['@company.com'],
-    shared_mailboxes: ['shared@company.com'],
-    auto_launch_outlook: false,
-    start_outlook_at_logon: false,
-    poll_interval_ms: 30000,
-    event_folders: ['inbox'],
-    log_level: 'info',
   });
 
   const toolContext = {
@@ -77,14 +69,14 @@ describe('Tool Registry', () => {
     expect(tools.length).toBe(29); // 27 original + 2 auth
   });
 
-  it('blocks unauthorized recipients on create_draft', async () => {
-    const res = await registry.call('create_draft', {
-      to: 'attacker@evil.com',
-      subject: 'Hello',
-      body: 'Test',
+  it('returns simplified guardrails_status without allowlist fields', async () => {
+    const res = await registry.call('guardrails_status', {});
+    expect(res.isError).toBeFalsy();
+    expect(res.data).toMatchObject({
+      allow_send_direct: false,
     });
-    expect(res.isError).toBe(true);
-    expect((res.data as any).error).toBe('RECIPIENTS_NOT_ALLOWED');
+    expect((res.data as Record<string, unknown>).allowed_recipients).toBeUndefined();
+    expect((res.data as Record<string, unknown>).allowed_send_on_behalf_of).toBeUndefined();
   });
 
   it('blocks send_draft when confirm is false', async () => {

@@ -5,8 +5,25 @@
 import { httpRequest } from '../utils/http.js';
 import { requireApiTokenAsync } from '../utils/auth-guards.js';
 import { isExchangeRestBaseUrl, toExchangeRestPayload } from './exchange-rest.js';
-import { type McpError } from '../types/errors.js';
-import { type Result, ok } from '../types/result.js';
+import { ErrorCode, createError, type McpError } from '../types/errors.js';
+import { type Result, ok, err } from '../types/result.js';
+
+/**
+ * Validates that a Graph/Exchange list response is an object with a `value` array.
+ * Surfaces `API_SCHEMA_CHANGED` when upstream response shape drifts.
+ */
+export function expectGraphList<T = any>(data: unknown, context: string): Result<T[], McpError> {
+  if (!data || typeof data !== 'object' || !Array.isArray((data as { value?: unknown }).value)) {
+    return err(
+      createError(
+        ErrorCode.API_SCHEMA_CHANGED,
+        `Unexpected response shape from ${context}: missing expected "value" array.`,
+        { retryable: false }
+      )
+    );
+  }
+  return ok((data as { value: T[] }).value);
+}
 
 export async function graphRequest<T = unknown>(
   path: string,

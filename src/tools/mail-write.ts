@@ -14,9 +14,7 @@ import {
   stringProp,
 } from "./args.js";
 import {
-  checkRecipients,
   confirmRequired,
-  fromMailboxAllowed,
   sendAllowed,
 } from "./guardrails.js";
 import { fail, ok, type ToolContext, tool } from "./registry.js";
@@ -33,7 +31,7 @@ export function mailWriteTools(ctx: ToolContext) {
   return [
     tool(
       "create_draft",
-      "Create a draft in Outlook's Drafts folder. Never sends. Recipients are checked against the allowlist.",
+      "Create a draft in Outlook's Drafts folder. Never sends.",
       schemaObject(
         {
           to: stringProp("recipient(s), separated by ',' or ';'"),
@@ -55,12 +53,6 @@ export function mailWriteTools(ctx: ToolContext) {
         const body = requireString(args, "body");
         const html = boolean(args, "html", false);
         const attachments = stringList(args, "attachments");
-        const fromMailbox = optionalString(args, "from_mailbox");
-
-        const blocked =
-          checkRecipients(ctx.guardrails, [...to, ...cc, ...bcc]) ??
-          fromMailboxAllowed(ctx.guardrails, fromMailbox);
-        if (blocked) return blocked;
 
         const res = await createDraft({
           to,

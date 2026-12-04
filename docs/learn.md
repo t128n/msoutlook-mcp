@@ -74,9 +74,8 @@ An autonomous assistant with write access to your mailbox can send messages to w
 A **guardrail** enforces safety in code before any outgoing or destructive action runs:
 
 - **Draft first**: [`create_draft`](reference/tools.md#create_draft) and [`create_event_draft`](reference/tools.md#create_event_draft) save a **draft** without sending.
-- **Send switch**: [`allow_send`](reference/configuration.md#allow_send) defaults to `false`, blocking [`send_draft`](reference/tools.md#send_draft), [`send_event_invites`](reference/tools.md#send_event_invites), direct [`reply_mail`](reference/tools.md#reply_mail), and [`respond_meeting`](reference/tools.md#respond_meeting) responses.
-- **Allowlist**: [`allowed_recipients`](reference/configuration.md#allowed_recipients) restricts `To`, `Cc`, and `Bcc` addresses, checked at draft creation and re-checked at send time.
-- **Confirmation flag**: State-changing tools such as [`move_mail`](reference/tools.md#move_mail), [`mark_read`](reference/tools.md#mark_read), [`flag_mail`](reference/tools.md#flag_mail), [`create_rule`](reference/tools.md#create_rule), [`toggle_rule`](reference/tools.md#toggle_rule), and [`delete_rule`](reference/tools.md#delete_rule) require `confirm=true`.
+- **Send switch**: [`allow_send`](reference/configuration.md#allow_send) defaults to `false` in auto-created `config.json`, blocking [`send_draft`](reference/tools.md#send_draft), [`send_event_invites`](reference/tools.md#send_event_invites), direct [`reply_mail`](reference/tools.md#reply_mail), and [`respond_meeting`](reference/tools.md#respond_meeting) responses.
+- **Confirmation flag**: State-changing tools such as [`send_draft`](reference/tools.md#send_draft), [`move_mail`](reference/tools.md#move_mail), [`mark_read`](reference/tools.md#mark_read), [`flag_mail`](reference/tools.md#flag_mail), [`create_rule`](reference/tools.md#create_rule), [`toggle_rule`](reference/tools.md#toggle_rule), and [`delete_rule`](reference/tools.md#delete_rule) require `confirm=true`.
 
 ```ts
 import { Guardrails } from '../src/config/guardrails.js';
@@ -85,16 +84,14 @@ import { DEFAULT_CONFIG } from '../src/config/config.js';
 const guardrails = new Guardrails({
   ...DEFAULT_CONFIG,
   allow_send: false,
-  allowed_recipients: ['example.com'],
 });
 const canSend = guardrails.canSend();
-const recipientCheck = guardrails.checkRecipients(['alice@example.com']);
 ```
 
 <details>
-<summary>Aside: shared mailboxes and disk-time checks</summary>
+<summary>Aside: disk-time checks</summary>
 
-`Guardrails` reads `config.json` from disk on every check, so edits to [`allow_send`](reference/configuration.md#allow_send) or [`allowed_recipients`](reference/configuration.md#allowed_recipients) take effect without restarting the server. Sending on behalf of another address via `from_mailbox` requires that address in [`shared_mailboxes`](reference/configuration.md#shared_mailboxes).
+`Guardrails` reads `config.json` from disk on every check, so edits to [`allow_send`](reference/configuration.md#allow_send) take effect without restarting the server.
 
 </details>
 

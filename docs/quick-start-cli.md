@@ -1,6 +1,6 @@
 # Quick start: CLI
 
-Install `msoutlook`, sign in once through your browser, and list your recent Outlook emails from a terminal.
+Install `msoutlook`, run `msoutlook setup` to auto-create `config.json` and sign in through your browser, and list your recent Outlook emails from a terminal.
 
 This quick start assumes no prior reading.
 
@@ -12,12 +12,12 @@ Install `msoutlook-mcp` globally or run it with `npx`.
 npm install -g msoutlook-mcp
 ```
 
-## 2. Sign in and check status
+## 2. Run setup and check status
 
-Run [`outlook_login`](reference/tools.md#outlook_login) via the [CLI](learn.md#tools-and-modes) (`login` is accepted as shorthand for [`outlook_login`](reference/tools.md#outlook_login)), then check [`outlook_status`](reference/tools.md#outlook_status).
+Run `msoutlook setup` (or `npx msoutlook-mcp setup`) to auto-create `config.json` with safe defaults, complete browser sign-in if needed, and print the MCP client snippet. Then verify [`outlook_status`](reference/tools.md#outlook_status) (`status` is accepted as shorthand).
 
 ```bash
-msoutlook login
+msoutlook setup
 msoutlook status
 ```
 
@@ -32,7 +32,7 @@ msoutlook list_mail --limit 5
 ## Complete workflow
 
 ```bash
-msoutlook login
+msoutlook setup
 msoutlook whoami
 msoutlook list_mail --limit 5
 ```

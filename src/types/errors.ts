@@ -10,6 +10,7 @@ export enum ErrorCode {
   NOT_FOUND = 'NOT_FOUND',
   INVALID_INPUT = 'INVALID_INPUT',
   API_ERROR = 'API_ERROR',
+  API_SCHEMA_CHANGED = 'API_SCHEMA_CHANGED',
   BROWSER_ERROR = 'BROWSER_ERROR',
   NETWORK_ERROR = 'NETWORK_ERROR',
   TIMEOUT = 'TIMEOUT',
@@ -88,6 +89,12 @@ export function classifyHttpError(status: number, message?: string): ErrorCode {
       return ErrorCode.INVALID_INPUT;
     default:
       if (status >= 500) return ErrorCode.API_ERROR;
+      if (
+        message &&
+        /schema|unexpected response shape|missing expected|invalid json|unexpected token/i.test(message)
+      ) {
+        return ErrorCode.API_SCHEMA_CHANGED;
+      }
       if (message?.includes('timeout')) return ErrorCode.TIMEOUT;
       if (message?.includes('network') || message?.includes('ECONNRESET')) {
         return ErrorCode.NETWORK_ERROR;

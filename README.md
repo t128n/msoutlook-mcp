@@ -13,7 +13,7 @@ Search and read emails, draft and send messages, manage calendar events, check f
 
 - **Zero Admin Setup**: Calls Microsoft Graph and Substrate directly using user session tokens extracted during standard browser login.
 - **Cross-Platform**: Runs on Windows, macOS, and Linux (no COM or Win32 desktop client dependencies).
-- **Safety Guardrails**: Drafts first, sending disabled by default, recipient allowlist enforced at send time, and destructive actions require `confirm=true`.
+- **Safety Guardrails**: Drafts first, sending disabled by default (`allow_send: false` in auto-created `config.json`), and send/destructive actions require `confirm=true`.
 - **Fast & Silent**: Browser is only opened for initial interactive login; routine operations and token refreshes occur headless over HTTP.
 - **MCP Events**: Real-time push/poll notifications (`outlook.mail.new`) conforming to SEP-3415 (`OUTLOOK_EVENTS=1`).
 - **Full CLI Parity**: Includes standalone `msoutlook` CLI for scripts and direct terminal interaction.
@@ -28,14 +28,22 @@ Search and read emails, draft and send messages, manage calendar events, check f
 - Microsoft account with Outlook access
 - Google Chrome or Microsoft Edge installed
 
+### One-Command Setup
+
+Run `setup` to auto-create `config.json` with safe defaults, complete browser sign-in, and print the copy-paste MCP client snippet:
+
+```bash
+npx -y msoutlook-mcp@latest setup
+```
+
 ### Configure your MCP Client
 
-Add to your MCP client configuration (e.g., OpenCode, Claude Desktop, Cursor):
+Add the printed snippet to your MCP client configuration (e.g., OpenCode, Claude Desktop, Cursor):
 
 ```json
 {
   "mcpServers": {
-    "outlook": {
+    "msoutlook": {
       "command": "npx",
       "args": ["-y", "msoutlook-mcp@latest"]
     }
@@ -43,7 +51,7 @@ Add to your MCP client configuration (e.g., OpenCode, Claude Desktop, Cursor):
 }
 ```
 
-Ask your assistant to call `outlook_login` once, complete the Microsoft sign-in in the browser, and you are ready.
+`config.json` is auto-created on first run with `allow_send: false`. If you skipped `setup`, ask your assistant to call `outlook_login` once to complete Microsoft sign-in in the browser.
 
 ---
 
@@ -61,6 +69,9 @@ Ask your assistant to call `outlook_login` once, complete the Microsoft sign-in 
 The package installs both `msoutlook-mcp` (the MCP server) and `msoutlook` (the standalone CLI).
 
 ```bash
+# One-command setup (auto-creates config.json, signs in, prints MCP config)
+msoutlook setup
+
 # Check status and sign in
 msoutlook status
 msoutlook login
@@ -91,8 +102,8 @@ msoutlook list_rules
 - `download_attachment`: Save email attachment to local disk.
 
 ### Mail Write & Actions
-- `create_draft`: Create draft in Drafts folder (recipient allowlist enforced).
-- `send_draft`: Send existing draft (`confirm=true` and `allow-send` required).
+- `create_draft`: Create draft in Drafts folder.
+- `send_draft`: Send existing draft (`confirm=true` and `allow_send: true` required).
 - `reply_mail`: Reply or reply-all to an email.
 - `move_mail`: Move message to another folder (`confirm=true`).
 - `mark_read`: Mark message as read or unread (`confirm=true`).
@@ -118,7 +129,7 @@ msoutlook list_rules
 ### Session & Health
 - `whoami`: Get authenticated user profile and unread counts.
 - `health_check`: Inspect token validity, session state, and guardrails.
-- `guardrails_status`: View current send permissions and recipient allowlist.
+- `guardrails_status`: View current send permissions (`allow_send`).
 - `outlook_login`: Trigger browser sign-in.
 - `outlook_status`: Check authentication state.
 

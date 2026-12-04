@@ -4,7 +4,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { graphRequest } from './graph-client.js';
+import { graphRequest, expectGraphList } from './graph-client.js';
 import { type Result, ok, err } from '../types/result.js';
 import { ErrorCode, createError, type McpError } from '../types/errors.js';
 
@@ -89,7 +89,10 @@ export async function listFolders(maxDepth = 3): Promise<Result<any[]>> {
   const res = await graphRequest<any>('/me/mailFolders?$top=100&$select=id,displayName,parentFolderId,unreadItemCount,totalItemCount');
   if (!res.ok) return res;
 
-  const folders = (res.value.value || []).map((f: any) => ({
+  const listRes = expectGraphList(res.value, 'GET /me/mailFolders');
+  if (!listRes.ok) return listRes;
+
+  const folders = listRes.value.map((f: any) => ({
     id: f.id,
     name: f.displayName,
     unread_count: f.unreadItemCount,
