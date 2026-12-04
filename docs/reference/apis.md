@@ -1,42 +1,46 @@
 # APIs and architecture reference
 
-Reference for the upstream Microsoft APIs and browser automation surfaces used by `msoutlook-mcp`, along with end-to-end sequence diagrams for authentication, API selection, and error handling.
+This reference documents the upstream Microsoft APIs and browser automation surfaces that `msoutlook-mcp` uses. It also includes sequence diagrams for authentication, API selection, and error handling.
 
 ## External APIs
+
+`msoutlook-mcp` calls three Microsoft service endpoints and uses Playwright for browser sign-in.
 
 ### Exchange REST API v2.0
 
 - **Base URL**: `https://outlook.office.com/api/v2.0`
 - **Role**: Primary API for mail, calendar, contacts, and inbox rules when a fresh Outlook service token is available.
-- **Payload adaptation**: [`graphRequest`](../../src/api/graph-client.ts) sends camelCase Graph-style request bodies by default and converts them to PascalCase via [`toExchangeRestPayload`](../../src/api/exchange-rest.ts) (mapping `contentType`, attendee `type`, `flagStatus`, and `@odata.type`) when `isExchangeRestBaseUrl(baseUrl)` is true.
-- **Learn**: [Session and tokens](../learn.md#session-and-tokens).
+- **Payload adaptation**: [`graphRequest`](../../src/api/graph-client.ts) sends camelCase Graph-style request bodies by default. When `isExchangeRestBaseUrl(baseUrl)` is true, [`toExchangeRestPayload`](../../src/api/exchange-rest.ts) converts them to PascalCase (mapping `contentType`, attendee `type`, `flagStatus`, and `@odata.type`).
+- **Learn**: [Session and tokens](../learn.md#session-and-tokens)
 
 ### Microsoft Graph API v1.0
 
 - **Base URL**: `https://graph.microsoft.com/v1.0`
-- **Role**: Fallback API when no fresh Outlook service token is available and the cached Graph token carries mail/calendar scopes (`hasGraphMailScopes` in [`src/auth/token-extractor.ts`](../../src/auth/token-extractor.ts)).
+- **Role**: Fallback API when no fresh Outlook service token is available and the cached Graph token carries mail or calendar scopes (`hasGraphMailScopes` in [`src/auth/token-extractor.ts`](../../src/auth/token-extractor.ts)).
 - **Payload format**: Standard Microsoft Graph camelCase JSON payloads without PascalCase translation.
-- **Learn**: [Tools and modes](../learn.md#tools-and-modes).
+- **Learn**: [Tools and modes](../learn.md#tools-and-modes)
 
 ### Microsoft Substrate
 
 - **Base URL**: `https://substrate.office.com`
 - **Role**: Search and Substrate-backed token target (`SCOPES.SUBSTRATE` in [`src/constants.ts`](../../src/constants.ts)).
-- **Token acquisition**: Extracted from the encrypted MSAL browser cache via `extractSubstrateToken` and guarded by [`requireSubstrateTokenAsync`](../../src/utils/auth-guards.ts), refreshing through `refreshCoreTokens` when near expiry.
-- **Learn**: [Session and tokens](../learn.md#session-and-tokens).
+- **Token acquisition**: [`requireSubstrateTokenAsync`](../../src/utils/auth-guards.ts) extracts the token from the encrypted Microsoft Authentication Library (MSAL) browser cache via `extractSubstrateToken`. It calls `refreshCoreTokens` when the token is near expiry.
+- **Learn**: [Session and tokens](../learn.md#session-and-tokens)
 
 ### Outlook Web via Playwright
 
 - **Origin**: `https://outlook.cloud.microsoft/mail/` (and `outlook.office.com`)
-- **Role**: Interactive sign-in for [`outlook_login`](tools.md#outlook_login) and headless SSO fallback when direct HTTP token refresh fails ([`src/browser/auth.ts`](../../src/browser/auth.ts), [`src/browser/context.ts`](../../src/browser/context.ts)).
-- **Persistence**: Saves browser cookies and MSAL `localStorage` entries (encrypted with AES-256-GCM) under `~/.outlook-mcp-server/` (or `MSOUTLOOK_MCP_HOME`).
-- **Learn**: [Session and tokens](../learn.md#session-and-tokens).
+- **Role**: Interactive sign-in for [`outlook_login`](tools.md#outlook_login) and headless single sign-on (SSO) fallback when direct HTTP token refresh fails ([`src/browser/auth.ts`](../../src/browser/auth.ts), [`src/browser/context.ts`](../../src/browser/context.ts)).
+- **Persistence**: Saves browser cookies and MSAL `localStorage` entries (encrypted with AES-256-GCM) under `$XDG_STATE_HOME/msoutlook-mcp` (`~/.local/state/msoutlook-mcp` by default on macOS and Linux), `%LOCALAPPDATA%\msoutlook-mcp` on Windows, or [`MSOUTLOOK_MCP_HOME`](configuration.md#msoutlook_mcp_home).
+- **Learn**: [Session and tokens](../learn.md#session-and-tokens)
 
 ## Sequence diagrams
 
+These diagrams trace authentication, API selection, and error classification from caller to upstream service.
+
 ### Authentication and token refresh flow
 
-`outlook_login` establishes the initial browser session, while routine API calls refresh expiring tokens over HTTP against `login.microsoftonline.com` first and fall back to headless Playwright SSO only if HTTP refresh fails ([Session and tokens](../learn.md#session-and-tokens)).
+`outlook_login` establishes the initial browser session. Routine API calls refresh expiring tokens over HTTP against `login.microsoftonline.com` first. They fall back to headless Playwright SSO only when HTTP refresh fails ([Session and tokens](../learn.md#session-and-tokens)).
 
 ```mermaid
 sequenceDiagram
@@ -68,7 +72,7 @@ sequenceDiagram
 
 ### API selection and Exchange REST vs. Graph fallback
 
-Every [`graphRequest`](../../src/api/graph-client.ts) call resolves its token and base URL through [`requireApiTokenAsync`](../../src/utils/auth-guards.ts), preferring Exchange REST v2.0 and falling back to Microsoft Graph v1.0 when appropriate ([Tools and modes](../learn.md#tools-and-modes)).
+Every [`graphRequest`](../../src/api/graph-client.ts) call resolves its token and base URL through [`requireApiTokenAsync`](../../src/utils/auth-guards.ts). It prefers Exchange REST v2.0 and falls back to Microsoft Graph v1.0 when appropriate ([Tools and modes](../learn.md#tools-and-modes)).
 
 ```mermaid
 sequenceDiagram
@@ -105,7 +109,7 @@ sequenceDiagram
 
 ### Tool execution, error classification, and safe reporting
 
-Failures from HTTP requests, guardrails, or tool handlers are classified into [`ErrorCode`](errors.md) diagnostics, sanitized by [`redactString` and `redactValue`](../../src/diagnostics/redact.ts), and returned with documentation links and safe reporting guidance ([Guardrails](../learn.md#guardrails)).
+The tool registry classifies HTTP, guardrail, and handler failures into [`ErrorCode`](errors.md) diagnostics. [`redactString` and `redactValue`](../../src/diagnostics/redact.ts) sanitize the payload before returning documentation links and safe reporting guidance ([Guardrails](../learn.md#guardrails)).
 
 ```mermaid
 sequenceDiagram

@@ -2,8 +2,7 @@
  * Shared constants for msoutlook-mcp.
  */
 
-import * as os from 'os';
-import * as path from 'path';
+import { appPaths } from './config/paths.js';
 
 /** Primary URL for initial login. */
 export const OUTLOOK_URL = 'https://outlook.cloud.microsoft/mail/';
@@ -30,16 +29,12 @@ export const SCOPES = {
 /** Key derivation salt for session encryption. */
 export const CREDENTIAL_SALT = 'outlook-mcp-credential-salt-v1';
 
-/** User session config directory name. */
-export const CONFIG_DIR_NAME = 'outlook-mcp-server';
-
-/** Resolved config directory path. */
-export function getConfigDir(): string {
-  if (process.platform === 'win32') {
-    const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-    return path.join(appData, CONFIG_DIR_NAME);
-  }
-  return path.join(os.homedir(), `.${CONFIG_DIR_NAME}`);
+/** Resolved session state directory path. */
+export function getConfigDir(
+  env: Record<string, string | undefined> = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  return appPaths(env, platform).stateDir;
 }
 
 /** Timing thresholds. */

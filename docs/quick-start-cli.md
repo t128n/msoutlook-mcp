@@ -2,7 +2,7 @@
 
 Install `msoutlook`, run `msoutlook setup` to auto-create `config.json` and sign in through your browser, and list your recent Outlook emails from a terminal.
 
-This quick start assumes no prior reading.
+This guide assumes no prior reading.
 
 ## 1. Install the package
 
@@ -14,7 +14,7 @@ npm install -g msoutlook-mcp
 
 ## 2. Run setup and check status
 
-Run `msoutlook setup` (or `npx msoutlook-mcp setup`) to auto-create `config.json` with safe defaults, complete browser sign-in if needed, and print the MCP client snippet. Then verify [`outlook_status`](reference/tools.md#outlook_status) (`status` is accepted as shorthand).
+Run `msoutlook setup` (or `npx msoutlook-mcp setup`) to create `config.json` with safe defaults, complete browser sign-in if needed, and print the Model Context Protocol (MCP) client snippet. Then verify [`outlook_status`](reference/tools.md#outlook_status) (or use the `status` shorthand).
 
 ```bash
 msoutlook setup
@@ -30,6 +30,8 @@ msoutlook list_mail --limit 5
 ```
 
 ## Complete workflow
+
+Run these commands in order to set up your account, verify your identity, and list recent mail:
 
 ```bash
 msoutlook setup
