@@ -15,13 +15,15 @@ Automating Microsoft Outlook usually hits one of two walls. Registering an Azure
 
 </details>
 
-This opens the path to [sessions and tokens](#session-and-tokens), which power every [tool](#tools-and-modes).
+See [Session and tokens](#session-and-tokens) to learn how extracted credentials power every [tool](#tools-and-modes).
 
 ## Session and tokens
 
 Opening a browser window for every email or calendar request is slow and breaks headless automation. Re-entering credentials on every run also interrupts background workflows.
 
-A **session** solves this by persisting your browser cookies and MSAL cache entries under `~/.outlook-mcp-server/` with AES-256-GCM encryption. When you call [`outlook_login`](reference/tools.md#outlook_login), the server extracts short-lived OAuth2 **tokens** (the Outlook service token, the Microsoft Graph token, and the Substrate token) from that session. Routine calls run over HTTP without launching a browser. Expiring tokens refresh over HTTP against `login.microsoftonline.com`, falling back to headless browser SSO only when needed.
+A **session** solves this by persisting your browser cookies and Microsoft Authentication Library (MSAL) cache entries under `~/.outlook-mcp-server/` with Advanced Encryption Standard 256-bit Galois/Counter Mode (AES-256-GCM) encryption. When you call [`outlook_login`](reference/tools.md#outlook_login), the server extracts short-lived Open Authorization 2.0 (OAuth2) **tokens** (the Outlook service token, the Microsoft Graph token, and the Substrate token) from that session. Routine calls run over HTTP without launching a browser. Expiring tokens refresh over HTTP against `login.microsoftonline.com`, falling back to headless browser single sign-on (SSO) only when needed.
+
+The following example checks session state and reads the Outlook and Graph tokens:
 
 ```ts
 import { extractGraphToken, extractOutlookServiceToken } from '../src/auth/token-extractor.js';
@@ -39,7 +41,7 @@ Set [`MSOUTLOOK_MCP_HOME`](reference/configuration.md#msoutlook_mcp_home) to red
 
 </details>
 
-A valid [session](#session-and-tokens) unlocks both execution modes and the shared [tool](#tools-and-modes) registry.
+Next, [Tools and modes](#tools-and-modes) explains how the MCP server and CLI share one registry.
 
 ## Tools and modes
 
@@ -49,6 +51,8 @@ Assistants speak Model Context Protocol (MCP) over stdio, while shell scripts an
 
 - **MCP server**: `msoutlook-mcp` runs over stdio, exposes 29 tools, serves the [`outlook://status`](reference/configuration.md#outlook-status) resource, and retries once after refreshing expired tokens.
 - **CLI**: `msoutlook` parses `--key value` flags and calls the exact same tool registry.
+
+The following example initializes the shared tool registry and lists its tool names:
 
 ```ts
 import { createTools } from '../src/tools/index.js';
@@ -65,7 +69,7 @@ const registry = createTools({
 const names = registry.list().map((entry) => entry.name);
 ```
 
-A single registry means every operation behaves identically in both modes, governed by [guardrails](#guardrails).
+See [Guardrails](#guardrails) for how the registry enforces write safety across both modes.
 
 ## Guardrails
 
@@ -76,6 +80,8 @@ A **guardrail** enforces safety in code before any outgoing or destructive actio
 - **Draft first**: [`create_draft`](reference/tools.md#create_draft) and [`create_event_draft`](reference/tools.md#create_event_draft) save a **draft** without sending.
 - **Send switch**: [`allow_send`](reference/configuration.md#allow_send) defaults to `false` in auto-created `config.json`, blocking [`send_draft`](reference/tools.md#send_draft), [`send_event_invites`](reference/tools.md#send_event_invites), direct [`reply_mail`](reference/tools.md#reply_mail), and [`respond_meeting`](reference/tools.md#respond_meeting) responses.
 - **Confirmation flag**: State-changing tools such as [`send_draft`](reference/tools.md#send_draft), [`move_mail`](reference/tools.md#move_mail), [`mark_read`](reference/tools.md#mark_read), [`flag_mail`](reference/tools.md#flag_mail), [`create_rule`](reference/tools.md#create_rule), [`toggle_rule`](reference/tools.md#toggle_rule), and [`delete_rule`](reference/tools.md#delete_rule) require `confirm=true`.
+
+The following example creates a `Guardrails` instance with sending disabled:
 
 ```ts
 import { Guardrails } from '../src/config/guardrails.js';
@@ -95,13 +101,15 @@ const canSend = guardrails.canSend();
 
 </details>
 
-With writes protected, large mailboxes still need reliable [pagination and cursors](#pagination-and-cursors).
+See [Pagination and cursors](#pagination-and-cursors) for how large mailboxes return pages without gaps.
 
 ## Pagination and cursors
 
 Mailboxes hold thousands of messages. Returning every message in one response exceeds context limits, while integer offsets skip or duplicate items when new mail arrives.
 
 [`list_mail`](reference/tools.md#list_mail) and [`search_mail`](reference/tools.md#search_mail) solve this with an opaque **cursor** and explicit truncation metadata. When a page hits `limit`, the response sets `truncated: true` and returns `next_cursor`. Passing that `next_cursor` back with the same query continues from the exact boundary without gaps or duplicates.
+
+The following example registers [`list_mail`](reference/tools.md#list_mail) on a tool registry:
 
 ```ts
 import { createTools } from '../src/tools/index.js';
@@ -125,6 +133,8 @@ See the [Paginate mail guide](guides/paginate-mail.md) for the step-by-step pagi
 Polling [`list_mail`](reference/tools.md#list_mail) repeatedly wastes requests and forces clients to track timestamps by hand.
 
 An **MCP event** moves that work into the server under SEP-3415 (`io.modelcontextprotocol/events`). When [`OUTLOOK_EVENTS`](reference/configuration.md#outlook_events) is enabled, the server advertises `events/list`, `events/poll`, and `events/stream` and emits [`outlook.mail.new`](reference/configuration.md#outlook-mail-new) occurrences with an incremental cursor.
+
+The following example parses an event configuration from environment variables:
 
 ```ts
 import { resolveEventsConfig } from '../src/events/config.js';

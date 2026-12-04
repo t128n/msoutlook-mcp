@@ -6,7 +6,7 @@ This guide assumes you understand [Guardrails](../learn.md#guardrails) and [Tool
 
 ## 1. Locate `config.json`
 
-`msoutlook-mcp` auto-creates `config.json` with safe defaults (`allow_send: false`) on first run. It reads `config.json` from the OS configuration directory (`%LOCALAPPDATA%\msoutlook-mcp\config.json` on Windows, `$XDG_CONFIG_HOME/msoutlook-mcp/config.json` or `~/.config/msoutlook-mcp/config.json` elsewhere), or from [`MSOUTLOOK_MCP_HOME`](../reference/configuration.md#msoutlook_mcp_home) when set.
+`msoutlook-mcp` creates `config.json` with safe defaults (`allow_send: false`) on first run. On Windows, it reads `%LOCALAPPDATA%\msoutlook-mcp\config.json`. Elsewhere, it reads `$XDG_CONFIG_HOME/msoutlook-mcp/config.json` or `~/.config/msoutlook-mcp/config.json`, or [`MSOUTLOOK_MCP_HOME`](../reference/configuration.md#msoutlook_mcp_home) when set.
 
 ## 2. Set the send switch
 
@@ -21,7 +21,7 @@ Set [`allow_send`](../reference/configuration.md#allow_send) to `true` to allow 
 
 ## 3. Verify the active policy
 
-Call [`guardrails_status`](../reference/tools.md#guardrails_status) to inspect the loaded policy without restarting the [MCP server](../learn.md#tools-and-modes).
+Call [`guardrails_status`](../reference/tools.md#guardrails_status) to inspect the loaded policy without restarting the [Model Context Protocol (MCP) server](../learn.md#tools-and-modes).
 
 ```bash
 msoutlook guardrails_status
@@ -33,10 +33,12 @@ Create a [draft](../learn.md#guardrails) with [`create_draft`](../reference/tool
 
 ```bash
 msoutlook create_draft --to alice@example.com --subject "Status" --body "Ready"
-msoutlook send_draft --entry_id "<entry_id>" --confirm true
+msoutlook send_draft --entry_id "entry_id" --confirm true
 ```
 
 ## Complete configuration
+
+Use this `config.json` file to enable sending:
 
 ```json
 {

@@ -1,12 +1,12 @@
 # Quick start: MCP server
 
-Run one-command setup to auto-create `config.json`, sign in once through your browser, and connect your MCP client to `msoutlook-mcp`.
+Run one-command setup to auto-create `config.json`, sign in once through your browser, and connect your Model Context Protocol (MCP) client to `msoutlook-mcp`.
 
-This quick start assumes no prior reading.
+This guide assumes no prior reading.
 
 ## 1. Run setup
 
-Run `msoutlook-mcp setup` to auto-create a default `config.json` (with sending disabled by default), sign in through Chrome or Edge if needed, and print the copy-paste MCP client snippet:
+Run `msoutlook-mcp setup` to create a default `config.json` with sending disabled. It signs you in through Chrome or Edge if needed and prints the MCP client snippet:
 
 ```bash
 npx -y msoutlook-mcp@latest setup
@@ -15,7 +15,7 @@ npx -y msoutlook-mcp@latest setup
 <details>
 <summary>Alternative: add the MCP server manually</summary>
 
-You can also add the server to your MCP client first and ask your assistant to call [`outlook_login`](reference/tools.md#outlook_login). `config.json` is auto-created on first run.
+You can also add the server to your MCP client first and ask your assistant to call [`outlook_login`](reference/tools.md#outlook_login). The server creates `config.json` on first run.
 
 </details>
 
@@ -45,6 +45,8 @@ Call [`whoami`](reference/tools.md#whoami) to confirm your account, then call [`
 ```
 
 ## Complete configuration
+
+Use this MCP client configuration with events disabled:
 
 ```json
 {
