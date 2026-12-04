@@ -109,7 +109,20 @@ async function fetchWithTimeout<T>(
     let data: T;
     if (contentType.includes('application/json')) {
       const text = await response.text();
-      data = text ? JSON.parse(text) as T : {} as T;
+      if (text) {
+        try {
+          data = JSON.parse(text) as T;
+        } catch (parseError) {
+          const msg = parseError instanceof Error ? parseError.message : String(parseError);
+          return err(createError(
+            ErrorCode.API_SCHEMA_CHANGED,
+            `Invalid JSON in API response: ${msg}`,
+            { retryable: false }
+          ));
+        }
+      } else {
+        data = {} as T;
+      }
     } else {
       data = await response.text() as unknown as T;
     }

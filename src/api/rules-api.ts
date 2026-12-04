@@ -2,7 +2,7 @@
  * Inbox Rules API operations via Microsoft Graph.
  */
 
-import { graphRequest } from './graph-client.js';
+import { graphRequest, expectGraphList } from './graph-client.js';
 import { type Result, ok, err } from '../types/result.js';
 
 export interface InboxRule {
@@ -18,7 +18,10 @@ export async function listRules(): Promise<Result<InboxRule[]>> {
   const res = await graphRequest<any>('/me/mailFolders/inbox/messageRules');
   if (!res.ok) return res;
 
-  const rules = (res.value.value || []).map((r: any) => ({
+  const listRes = expectGraphList(res.value, 'GET /me/mailFolders/inbox/messageRules');
+  if (!listRes.ok) return listRes;
+
+  const rules = listRes.value.map((r: any) => ({
     id: r.id,
     display_name: r.displayName || '',
     sequence: r.sequence || 1,

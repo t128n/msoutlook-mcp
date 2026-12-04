@@ -12,7 +12,7 @@ import {
   type ServerCapabilities,
 } from '@modelcontextprotocol/sdk/types.js';
 
-import { createTools, ToolRegistry, type ToolContext } from './tools/index.js';
+import { createTools, responseForError, ToolRegistry, type ToolContext } from './tools/index.js';
 import { Guardrails } from './config/guardrails.js';
 import { appPaths } from './config/paths.js';
 import { refreshCoreTokens } from './auth/token-refresh.js';
@@ -136,11 +136,12 @@ export class OutlookServer {
           isError: result.isError,
         };
       } catch (e) {
+        const errResponse = responseForError(e, { toolName: name, version: VERSION });
         return {
           content: [
             {
               type: 'text' as const,
-              text: JSON.stringify({ error: 'INTERNAL_ERROR', message: e instanceof Error ? e.message : String(e) }, null, 2),
+              text: JSON.stringify(errResponse.data, null, 2),
             },
           ],
           isError: true,

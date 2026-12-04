@@ -7,4 +7,11 @@ export {
   type DiagnosticData,
   type DiagnosticMetadata,
 } from './catalog.js';
+export {
+  ISSUE_REPOSITORY,
+  buildEnrichedErrorData,
+  resolveDiagnosticCode,
+  type EnrichErrorOptions,
+  type ReportIssuePayload,
+} from './enrich.js';
 export { redactString, redactValue } from './redact.js';
