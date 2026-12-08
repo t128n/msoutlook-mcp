@@ -17,5 +17,6 @@
   "docs/guides/configure-guardrails.md#2-set-the-send-switch-and-allowlist": "docs/guides/configure-guardrails.md#2-set-the-send-switch",
   "docs/quick-start-mcp.md#1-add-the-server-to-your-mcp-client": "docs/quick-start-mcp.md#2-add-the-server-to-your-mcp-client",
   "docs/quick-start-mcp.md#2-sign-in-through-the-browser": "docs/quick-start-mcp.md#1-run-setup",
-  "docs/quick-start-cli.md#2-sign-in-and-check-status": "docs/quick-start-cli.md#2-run-setup-and-check-status"
+  "docs/quick-start-cli.md#2-sign-in-and-check-status": "docs/quick-start-cli.md#2-run-setup-and-check-status",
+  "docs/quick-start-cli.md#1-install-the-package": "docs/quick-start-cli.md#1-install-from-source"
 }

@@ -43,8 +43,7 @@ describe('runSetup', () => {
     expect(call).toHaveBeenCalledWith('outlook_status', {});
 
     const printed = output.join('\n');
-    expect(printed).toContain('npx');
-    expect(printed).toContain('msoutlook-mcp@latest');
+    expect(printed).toContain('"command": "msoutlook-mcp"');
     expect(printed).toContain(paths.configFile);
     expect(printed).toContain('allow_send');
   });

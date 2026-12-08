@@ -12,8 +12,7 @@ Set [`OUTLOOK_EVENTS`](../reference/configuration.md#outlook_events) to `1` and 
 {
   "mcpServers": {
     "outlook": {
-      "command": "npx",
-      "args": ["-y", "msoutlook-mcp@latest"],
+      "command": "msoutlook-mcp",
       "env": {
         "OUTLOOK_EVENTS": "1",
         "OUTLOOK_EVENTS_INTERVAL_MS": "30000"
@@ -47,8 +46,7 @@ Call `events/poll` with the [`outlook.mail.new`](../reference/configuration.md#o
 {
   "mcpServers": {
     "outlook": {
-      "command": "npx",
-      "args": ["-y", "msoutlook-mcp@latest"],
+      "command": "msoutlook-mcp",
       "env": {
         "OUTLOOK_EVENTS": "1",
         "OUTLOOK_EVENTS_INTERVAL_MS": "30000"
