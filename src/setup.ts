@@ -17,8 +17,7 @@ export interface SetupOptions {
 export const MCP_CLIENT_CONFIG_SNIPPET = {
   mcpServers: {
     msoutlook: {
-      command: 'npx',
-      args: ['-y', 'msoutlook-mcp@latest'],
+      command: 'msoutlook-mcp',
     },
   },
 };

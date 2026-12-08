@@ -9,7 +9,8 @@ This guide assumes no prior reading.
 Run `msoutlook-mcp setup` to create a default `config.json` with sending disabled. It signs you in through Chrome or Edge if needed and prints the MCP client snippet:
 
 ```bash
-npx -y msoutlook-mcp@latest setup
+mise use -g github:t128n/msoutlook-mcp
+msoutlook-mcp setup
 ```
 
 <details>
@@ -27,8 +28,7 @@ Copy the printed JSON snippet into your MCP client configuration (such as Claude
 {
   "mcpServers": {
     "msoutlook": {
-      "command": "npx",
-      "args": ["-y", "msoutlook-mcp@latest"]
+      "command": "msoutlook-mcp"
     }
   }
 }
@@ -52,8 +52,7 @@ Use this MCP client configuration with events disabled:
 {
   "mcpServers": {
     "msoutlook": {
-      "command": "npx",
-      "args": ["-y", "msoutlook-mcp@latest"],
+      "command": "msoutlook-mcp",
       "env": {
         "OUTLOOK_EVENTS": "0"
       }

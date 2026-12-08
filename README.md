@@ -28,16 +28,17 @@ Install the server, sign in once through your browser, and connect your MCP clie
 
 Before you begin, make sure you have:
 
-- Node.js 20+
+- [mise](https://mise.jdx.dev/) installed
 - Microsoft account with Outlook access
 - Google Chrome or Microsoft Edge installed
 
 ### One-command setup
 
-Run `setup` to auto-create `config.json` with safe defaults, complete browser sign-in, and print the copy-paste MCP client snippet:
+Install the latest GitHub release and run `setup` to auto-create `config.json` with safe defaults, complete browser sign-in, and print the copy-paste MCP client snippet:
 
 ```bash
-npx -y msoutlook-mcp@latest setup
+mise use -g github:t128n/msoutlook-mcp
+msoutlook-mcp setup
 ```
 
 ### Configure your MCP client
@@ -48,8 +49,7 @@ Add the printed snippet to your MCP client configuration (such as OpenCode, Clau
 {
   "mcpServers": {
     "msoutlook": {
-      "command": "npx",
-      "args": ["-y", "msoutlook-mcp@latest"]
+      "command": "msoutlook-mcp"
     }
   }
 }
@@ -70,28 +70,28 @@ The server creates `config.json` on first run with `allow_send: false`. If you s
 
 ## CLI usage
 
-The package installs both `msoutlook-mcp` (the MCP server) and `msoutlook` (the standalone CLI). Run these commands to set up your account and work with mail, calendar, contacts, and rules:
+The repository also ships a standalone `msoutlook` CLI. From a source checkout (see [Development](#development)), run it with `npm run cli --`:
 
 ```bash
 # One-command setup (auto-creates config.json, signs in, prints MCP config)
-msoutlook setup
+npm run cli -- setup
 
 # Check status and sign in
-msoutlook status
-msoutlook login
+npm run cli -- status
+npm run cli -- login
 
 # List and read mail
-msoutlook list_mail --limit 5
-msoutlook read_mail "entry_id"
-msoutlook search_mail "quarterly report"
+npm run cli -- list_mail --limit 5
+npm run cli -- read_mail "entry_id"
+npm run cli -- search_mail "quarterly report"
 
 # Calendar & free slots
-msoutlook list_events --days_ahead 7
-msoutlook find_freeslots --duration_minutes 30
+npm run cli -- list_events --days_ahead 7
+npm run cli -- find_freeslots --duration_minutes 30
 
 # Contacts & Rules
-msoutlook search_contacts "Sarah"
-msoutlook list_rules
+npm run cli -- search_contacts "Sarah"
+npm run cli -- list_rules
 ```
 
 ---
