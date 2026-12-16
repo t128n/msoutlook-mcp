@@ -42,9 +42,13 @@ func machineID() string {
 	return hostname + ":" + username
 }
 
+func deriveKeyForMachineID(id string) ([]byte, error) {
+	return scrypt.Key([]byte(id), []byte(constants.CredentialSalt), 16384, 8, 1, 32)
+}
+
 func deriveKey() ([]byte, error) {
 	keyOnce.Do(func() {
-		cachedKey, keyErr = scrypt.Key([]byte(machineID()), []byte(constants.CredentialSalt), 16384, 8, 1, 32)
+		cachedKey, keyErr = deriveKeyForMachineID(machineID())
 	})
 	return cachedKey, keyErr
 }
@@ -86,6 +90,10 @@ func Decrypt(data EncryptedData) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return decryptWithKey(data, key)
+}
+
+func decryptWithKey(data EncryptedData, key []byte) (string, error) {
 	iv, err := hex.DecodeString(data.Iv)
 	if err != nil {
 		return "", err
