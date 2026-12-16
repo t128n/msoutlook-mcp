@@ -93,7 +93,7 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 			"read_mail",
 			"Read one mail by its entry_id. Body, recipients, flags and attachments.",
 			SchemaObject(map[string]any{
-				"entry_id":       StringProp("message ID"),
+				"entry_id":       StringProp("entry ID"),
 				"include_html":   BooleanProp("include raw HTML body", map[string]any{"default": false}),
 				"max_body_bytes": NumberProp("maximum bytes for body (default 50000)"),
 				"attachments":    StringProp("attachment handling mode", map[string]any{"enum": []string{"none", "metadata", "base64"}, "default": "metadata"}),
@@ -151,9 +151,9 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 		),
 		Tool(
 			"download_attachment",
-			"Download an attachment by message ID and attachment index.",
+			"Download an attachment by entry ID and attachment index.",
 			SchemaObject(map[string]any{
-				"entry_id": StringProp("message ID"),
+				"entry_id": StringProp("entry ID"),
 				"index":    NumberProp("attachment index (0-based)"),
 				"dest_dir": StringProp("local directory to save file"),
 			}, []string{"entry_id", "index", "dest_dir"}),

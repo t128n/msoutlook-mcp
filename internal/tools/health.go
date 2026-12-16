@@ -87,10 +87,10 @@ func HealthTools(ctx ToolContext) []ToolDefinition {
 		),
 		Tool(
 			"set_allow_send",
-			"Enable or disable the allow_send guardrail in config.json. Requires confirm=true.",
+			"Enable or disable the allow_send send switch in config.json. Requires confirm=true.",
 			SchemaObject(map[string]any{
 				"enabled": BooleanProp("new allow_send value"),
-				"confirm": BooleanProp("must be true to change the guardrail", map[string]any{"default": false}),
+				"confirm": BooleanProp("must be true to change the send switch", map[string]any{"default": false}),
 			}, []string{"enabled"}),
 			func(args map[string]any) ToolResponse {
 				rawEnabled, exists := args["enabled"]

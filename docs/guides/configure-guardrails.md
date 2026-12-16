@@ -10,7 +10,7 @@ This guide assumes you understand [Guardrails](../learn.md#guardrails) and [Tool
 
 ## 2. Set the send switch
 
-Set [`allow_send`](../reference/configuration.md#allow_send) to `true` to allow sending messages and meeting invitations, including direct replies, forwards, meeting responses, and event cancellations. Alternatively, confirm changing the switch in place by calling [`set_allow_send`](../reference/tools.md#set_allow_send) with `enabled: true` and `confirm=true`.
+Set [`allow_send`](../reference/configuration.md#allow_send) to `true` to allow sending messages and meeting invitations, including direct replies, forwards, meeting responses, event updates/deletions, and event cancellations. Alternatively, confirm changing the send switch in place by calling [`set_allow_send`](../reference/tools.md#set_allow_send) with `enabled: true` and `confirm=true`.
 
 ```json
 {

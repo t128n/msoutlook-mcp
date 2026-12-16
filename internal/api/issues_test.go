@@ -564,7 +564,7 @@ func TestDeleteMailMovesToDeletedItemsOrDeletesPermanently(t *testing.T) {
 	if !res.OK {
 		t.Fatalf("res=%+v", res)
 	}
-	if len(calls) != 2 || calls[1].method != "DELETE" || calls[1].path != "/v1.0/me/messages/m2" {
+	if len(calls) != 2 || calls[1].method != "POST" || calls[1].path != "/v1.0/me/messages/m2/permanentDelete" {
 		t.Fatalf("calls=%+v", calls)
 	}
 	if len(calls[1].body) != 0 {

@@ -91,11 +91,11 @@ func useTool(registry *tools.ToolRegistry) {
 }
 ```
 
-Enable or disable the [`allow_send`](configuration.md#allow_send) guardrail in `config.json`. Persists `enabled` to disk, updates the in-memory guardrails, and returns the refreshed status. Requires `confirm=true`.
+Enable or disable the [`allow_send`](configuration.md#allow_send) send switch in `config.json`. Persists `enabled` to disk, updates the in-memory guardrails, and returns the refreshed status. Requires `confirm=true`.
 
 - **Parameters**: `enabled: boolean` (required), `confirm?: boolean` (default `false`).
 - **Returns**: `{ ok, allow_send_direct, policy }`, where `ok` is `true` and `allow_send_direct` is the saved value.
-- **Errors**: `INVALID_ARGUMENT` when `enabled` is missing or not a boolean (or `confirm` is not a boolean); `CONFIRM_REQUIRED` when `confirm` is not `true`; `CONFIG_ERROR` when `config.json` cannot be loaded, saved, or read back (with `hint` when available).
+- **Errors**: `INVALID_ARGUMENT` when `enabled` is missing or not a valid boolean (`true`, `false`, `1`, `0`, `on`, or `off`), or `confirm` is not a valid boolean; `CONFIRM_REQUIRED` when `confirm` is not `true`; `CONFIG_ERROR` when `config.json` cannot be loaded, saved, or read back (with `hint` when available).
 - **Learn**: [Guardrails](../learn.md#guardrails).
 
 ### whoami
@@ -260,7 +260,7 @@ func useTool(registry *tools.ToolRegistry) {
 Reply or reply-all to an email. Saves a [draft](../learn.md#guardrails) by default; passing `send: true` additionally requires `confirm=true` and [`allow_send`](configuration.md#allow_send).
 
 - **Parameters**: `entry_id: string` (required), `body: string` (required), `reply_all?: boolean` (default `false`), `html?: boolean` (default `false`), `send?: boolean` (default `false`), `confirm?: boolean` (default `false`).
-- **Returns**: `{ ok, entry_id, sent }`, where `entry_id` is the reply draft/message ID and `sent` is `true` when sent directly.
+- **Returns**: `{ ok, entry_id, sent }`, where `entry_id` is the reply draft's entry ID and `sent` is `true` when sent directly.
 - **Errors**: `CONFIRM_REQUIRED` when `send` is `true` and `confirm` is not `true`; `ALLOW_SEND_DISABLED` when sending is confirmed but `allow_send` is disabled; `INVALID_ARGUMENT` on missing or malformed arguments; API failure codes.
 - **Learn**: [Guardrails](../learn.md#guardrails).
 
@@ -391,7 +391,7 @@ func useTool(registry *tools.ToolRegistry) {
 Forward a message. By default creates a forward [draft](../learn.md#guardrails); `send: true` additionally requires `confirm=true` and [`allow_send`](configuration.md#allow_send) enabled.
 
 - **Parameters**: `entry_id: string` (required), `to: string` (required; recipients separated by `,` or `;`), `body?: string` (optional comment included in the forward), `send?: boolean` (default `false`), `confirm?: boolean` (default `false`).
-- **Returns**: `{ ok, entry_id, sent }`, where `entry_id` is the forward draft ID and `sent` matches `send`.
+- **Returns**: `{ ok, entry_id, sent }`, where `entry_id` is the forward draft's entry ID and `sent` matches `send`.
 - **Errors**: `INVALID_ARGUMENT` when `entry_id` or `to` is missing, `to` yields no recipients, or arguments are malformed; `CONFIRM_REQUIRED` when `send` is `true` and `confirm` is not `true`; `ALLOW_SEND_DISABLED` when sending is confirmed but `allow_send` is disabled; API failure codes.
 - **Learn**: [Guardrails](../learn.md#guardrails).
 
@@ -557,11 +557,11 @@ func useTool(registry *tools.ToolRegistry) {
 }
 ```
 
-Update fields of an existing calendar event. Requires at least one of `subject`, `start`, `end`, `location`, `body`, or `attendees`, and requires `confirm=true`. Only supplied fields are patched.
+Update fields of an existing calendar event. Requires at least one of `subject`, `start`, `end`, `location`, `body`, or `attendees`, and requires `confirm=true` and [`allow_send`](configuration.md#allow_send) enabled. Only supplied fields are patched.
 
 - **Parameters**: `entry_id: string` (required), `subject?: string`, `start?: string` (ISO 8601, sent as UTC), `end?: string` (ISO 8601, sent as UTC), `location?: string`, `body?: string`, `attendees?: string` (comma- or semicolon-separated attendee emails), `confirm?: boolean` (default `false`).
 - **Returns**: `{ ok, entry_id, updated: true }`.
-- **Errors**: `INVALID_ARGUMENT` when `entry_id` is missing, no updatable field is supplied, or arguments are malformed; `CONFIRM_REQUIRED` when `confirm` is not `true`; API failure codes such as `NOT_FOUND`.
+- **Errors**: `INVALID_ARGUMENT` when `entry_id` is missing, no updatable field is supplied, or arguments are malformed; `CONFIRM_REQUIRED` when `confirm` is not `true`; `ALLOW_SEND_DISABLED` when confirmed but `allow_send` is disabled; API failure codes such as `NOT_FOUND`.
 - **Learn**: [Guardrails](../learn.md#guardrails).
 
 ### delete_event
@@ -575,11 +575,11 @@ func useTool(registry *tools.ToolRegistry) {
 }
 ```
 
-Delete a calendar event. Requires `confirm=true`.
+Delete a calendar event. Requires `confirm=true` and [`allow_send`](configuration.md#allow_send) enabled because deleting a meeting can notify attendees.
 
 - **Parameters**: `entry_id: string` (required), `confirm?: boolean` (default `false`).
 - **Returns**: `{ ok, entry_id, deleted: true }`.
-- **Errors**: `CONFIRM_REQUIRED` when `confirm` is not `true`; `INVALID_ARGUMENT` on missing or malformed arguments; API failure codes such as `NOT_FOUND`.
+- **Errors**: `CONFIRM_REQUIRED` when `confirm` is not `true`; `ALLOW_SEND_DISABLED` when confirmed but `allow_send` is disabled; `INVALID_ARGUMENT` on missing or malformed arguments; API failure codes such as `NOT_FOUND`.
 - **Learn**: [Guardrails](../learn.md#guardrails).
 
 ### cancel_event

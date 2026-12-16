@@ -514,7 +514,7 @@ func TestDeleteMailToolConfirmAndDeleteSemantics(t *testing.T) {
 	if data["permanent"] != true {
 		t.Fatalf("data=%+v", data)
 	}
-	if len(calls) != 2 || calls[1].method != "DELETE" || calls[1].path != "/v1.0/me/messages/m2" {
+	if len(calls) != 2 || calls[1].method != "POST" || calls[1].path != "/v1.0/me/messages/m2/permanentDelete" {
 		t.Fatalf("calls=%+v", calls)
 	}
 }
@@ -712,7 +712,7 @@ func TestUpdateEventToolValidationAndPayload(t *testing.T) {
 		calls = append(calls, c)
 		return issueToolsJSONResponse(req, 200, `{}`), nil
 	})
-	registry := newTestRegistry(config.NewGuardrails(config.Config{Version: 1, AllowSend: false}))
+	registry := newTestRegistry(config.NewGuardrails(config.Config{Version: 1, AllowSend: true}))
 
 	res := registry.Call("update_event", map[string]any{"entry_id": "e1", "confirm": true})
 	if !res.IsError || issueToolErrorCode(res) != "INVALID_ARGUMENT" {
@@ -725,6 +725,11 @@ func TestUpdateEventToolValidationAndPayload(t *testing.T) {
 	res = registry.Call("update_event", map[string]any{"entry_id": "e1", "subject": "Updated"})
 	if !res.IsError || issueToolErrorCode(res) != "CONFIRM_REQUIRED" {
 		t.Fatalf("res=%+v", res)
+	}
+	disabled := newTestRegistry(config.NewGuardrails(config.Config{Version: 1, AllowSend: false}))
+	res = disabled.Call("update_event", map[string]any{"entry_id": "e1", "subject": "Updated", "confirm": true})
+	if !res.IsError || issueToolErrorCode(res) != "ALLOW_SEND_DISABLED" {
+		t.Fatalf("disabled res=%+v", res)
 	}
 
 	res = registry.Call("update_event", map[string]any{
@@ -790,14 +795,10 @@ func TestDeleteAndCancelEventTools(t *testing.T) {
 		t.Fatalf("res=%+v", res)
 	}
 	res = disabled.Call("delete_event", map[string]any{"entry_id": "e1", "confirm": true})
-	if res.IsError {
+	if !res.IsError || issueToolErrorCode(res) != "ALLOW_SEND_DISABLED" {
 		t.Fatalf("res=%+v", res)
 	}
-	data := res.Data.(map[string]any)
-	if data["ok"] != true || data["entry_id"] != "e1" || data["deleted"] != true {
-		t.Fatalf("data=%+v", data)
-	}
-	if len(calls) != 1 || calls[0].method != "DELETE" || calls[0].path != "/v1.0/me/events/e1" {
+	if len(calls) != 0 {
 		t.Fatalf("calls=%+v", calls)
 	}
 
@@ -809,11 +810,23 @@ func TestDeleteAndCancelEventTools(t *testing.T) {
 	if !res.IsError || issueToolErrorCode(res) != "ALLOW_SEND_DISABLED" {
 		t.Fatalf("res=%+v", res)
 	}
-	if len(calls) != 1 {
+	if len(calls) != 0 {
 		t.Fatalf("calls=%+v", calls)
 	}
 
 	enabled := newTestRegistry(config.NewGuardrails(config.Config{Version: 1, AllowSend: true}))
+	res = enabled.Call("delete_event", map[string]any{"entry_id": "e1", "confirm": true})
+	if res.IsError {
+		t.Fatalf("res=%+v", res)
+	}
+	data := res.Data.(map[string]any)
+	if data["ok"] != true || data["entry_id"] != "e1" || data["deleted"] != true {
+		t.Fatalf("data=%+v", data)
+	}
+	if len(calls) != 1 || calls[0].method != "DELETE" || calls[0].path != "/v1.0/me/events/e1" {
+		t.Fatalf("calls=%+v", calls)
+	}
+
 	res = enabled.Call("cancel_event", map[string]any{"entry_id": "e2", "comment": "No", "confirm": true})
 	if res.IsError {
 		t.Fatalf("res=%+v", res)

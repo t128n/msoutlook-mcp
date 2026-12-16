@@ -746,7 +746,7 @@ func DeleteMail(entryID string, permanent bool) types.Result[struct{}] {
 	if !permanent {
 		return MoveMail(entryID, "deleteditems")
 	}
-	res := GraphRequest("/me/messages/"+encodeURIComponent(entryID), GraphRequestOptions{Method: "DELETE"})
+	res := GraphRequest("/me/messages/"+encodeURIComponent(entryID)+"/permanentDelete", GraphRequestOptions{Method: "POST"})
 	if !res.OK {
 		return types.Err[struct{}](res.Err)
 	}

@@ -51,7 +51,7 @@ func CalendarReadTools(ctx ToolContext) []ToolDefinition {
 			"read_event",
 			"Read one calendar event by ID. Body, attendees, times and status.",
 			SchemaObject(map[string]any{
-				"entry_id":       StringProp("event ID"),
+				"entry_id":       StringProp("entry ID"),
 				"max_body_bytes": NumberProp("maximum bytes for body (default 50000)"),
 			}, []string{"entry_id"}),
 			func(args map[string]any) ToolResponse {

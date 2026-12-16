@@ -126,8 +126,8 @@ go run ./cmd/msoutlook list_rules
 - `create_event_draft`: Create a draft calendar event
 - `send_event_invites`: Send meeting invitations (`confirm=true` and `allow_send: true`)
 - `respond_meeting`: Accept, decline, or tentatively accept an invitation (`confirm=true`; sending a response needs `allow_send: true`)
-- `update_event`: Update fields of an existing event (`confirm=true`)
-- `delete_event`: Delete a calendar event (`confirm=true`)
+- `update_event`: Update fields of an existing event (`confirm=true`, `allow_send`)
+- `delete_event`: Delete a calendar event (`confirm=true`, `allow_send`)
 - `cancel_event`: Cancel an event and notify attendees (`confirm=true` and `allow_send: true`)
 
 ### Contacts and rules

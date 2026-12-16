@@ -48,7 +48,7 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 			"send_event_invites",
 			"Send meeting invitations for an event. Requires confirm=true and allow-send.",
 			SchemaObject(map[string]any{
-				"entry_id": StringProp("event ID"),
+				"entry_id": StringProp("entry ID"),
 				"confirm":  BooleanProp("must be true to send invites", map[string]any{"default": false}),
 			}, []string{"entry_id"}),
 			func(args map[string]any) ToolResponse {
@@ -71,7 +71,7 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 			"respond_meeting",
 			"Respond to a meeting invitation (accept, decline, tentative). Requires confirm=true.",
 			SchemaObject(map[string]any{
-				"entry_id":      StringProp("event ID"),
+				"entry_id":      StringProp("entry ID"),
 				"response":      StringProp("response: 'accept', 'decline', or 'tentative'", map[string]any{"enum": []string{"accept", "decline", "tentative"}}),
 				"send_response": BooleanProp("send response email to organizer", map[string]any{"default": true}),
 				"comment":       StringProp("optional comment to include in response"),
@@ -105,9 +105,9 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 		),
 		Tool(
 			"update_event",
-			"Update fields of an existing calendar event. Requires confirm=true.",
+			"Update fields of an existing calendar event. Requires confirm=true and allow-send.",
 			SchemaObject(map[string]any{
-				"entry_id":  StringProp("event ID"),
+				"entry_id":  StringProp("entry ID"),
 				"subject":   StringProp("event subject"),
 				"start":     StringProp("start time in ISO 8601 format"),
 				"end":       StringProp("end time in ISO 8601 format"),
@@ -150,6 +150,9 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 				if !confirmed {
 					return confirmRequired("update_event")
 				}
+				if blocked := sendAllowed(ctx.Guardrails); blocked != nil {
+					return *blocked
+				}
 				res := api.UpdateEvent(options)
 				if !res.OK {
 					return Fail(string(res.Err.Code), res.Err.Message)
@@ -159,9 +162,9 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 		),
 		Tool(
 			"delete_event",
-			"Delete a calendar event. Requires confirm=true.",
+			"Delete a calendar event. Requires confirm=true and allow-send.",
 			SchemaObject(map[string]any{
-				"entry_id": StringProp("event ID"),
+				"entry_id": StringProp("entry ID"),
 				"confirm":  BooleanProp("must be true to delete the event", map[string]any{"default": false}),
 			}, []string{"entry_id"}),
 			func(args map[string]any) ToolResponse {
@@ -169,6 +172,9 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 				confirmed := Boolean(args, "confirm", false)
 				if !confirmed {
 					return confirmRequired("delete_event")
+				}
+				if blocked := sendAllowed(ctx.Guardrails); blocked != nil {
+					return *blocked
 				}
 				res := api.DeleteEvent(entryID)
 				if !res.OK {
@@ -181,7 +187,7 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 			"cancel_event",
 			"Cancel a calendar event and notify attendees. Requires confirm=true and allow-send.",
 			SchemaObject(map[string]any{
-				"entry_id": StringProp("event ID"),
+				"entry_id": StringProp("entry ID"),
 				"comment":  StringProp("optional cancellation comment"),
 				"confirm":  BooleanProp("must be true to cancel the event", map[string]any{"default": false}),
 			}, []string{"entry_id"}),

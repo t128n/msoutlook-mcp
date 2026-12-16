@@ -22,7 +22,7 @@ const version = config.ConfigVersion
 
 ### allow_send
 
-The [send switch](../learn.md#guardrails) gates [`send_draft`](tools.md#send_draft), [`send_event_invites`](tools.md#send_event_invites), direct [`reply_mail`](tools.md#reply_mail) with `send=true`, [`forward_mail`](tools.md#forward_mail) with `send=true`, [`respond_meeting`](tools.md#respond_meeting) when `send_response` is true, and [`cancel_event`](tools.md#cancel_event). `Guardrails` reads this value from disk on each check.
+The [send switch](../learn.md#guardrails) gates [`send_draft`](tools.md#send_draft), [`send_event_invites`](tools.md#send_event_invites), direct [`reply_mail`](tools.md#reply_mail) with `send=true`, [`forward_mail`](tools.md#forward_mail) with `send=true`, [`respond_meeting`](tools.md#respond_meeting) when `send_response` is true, [`update_event`](tools.md#update_event), [`delete_event`](tools.md#delete_event), and [`cancel_event`](tools.md#cancel_event). `Guardrails` reads this value from disk on each check.
 
 Use [`set_allow_send`](tools.md#set_allow_send) with `enabled` and `confirm=true` to update `allow_send` in `config.json` without editing the file manually; it persists the value and reports the refreshed policy.
 

@@ -59,7 +59,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"send_draft",
 			"Send an existing draft. Requires confirm=true and allow-send enabled.",
 			SchemaObject(map[string]any{
-				"entry_id":     StringProp("message ID of draft"),
+				"entry_id":     StringProp("entry ID of draft"),
 				"from_mailbox": StringProp("optional shared mailbox SMTP address containing the draft"),
 				"confirm":      BooleanProp("must be true to send", map[string]any{"default": false}),
 			}, []string{"entry_id"}),
@@ -84,7 +84,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"reply_mail",
 			"Reply to a mail. By default creates a draft. Direct sending requires confirm=true and allow-send.",
 			SchemaObject(map[string]any{
-				"entry_id":  StringProp("message ID to reply to"),
+				"entry_id":  StringProp("entry ID to reply to"),
 				"body":      StringProp("reply message body"),
 				"reply_all": BooleanProp("reply to all recipients", map[string]any{"default": false}),
 				"html":      BooleanProp("interpret body as HTML", map[string]any{"default": false}),
@@ -121,7 +121,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"move_mail",
 			"Move a mail to another folder. Requires confirm=true.",
 			SchemaObject(map[string]any{
-				"entry_id": StringProp("message ID to move"),
+				"entry_id": StringProp("entry ID to move"),
 				"folder":   StringProp("destination folder name or ID"),
 				"confirm":  BooleanProp("must be true to apply move", map[string]any{"default": false}),
 			}, []string{"entry_id", "folder"}),
@@ -143,7 +143,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"mark_read",
 			"Mark a mail as read or unread. Requires confirm=true.",
 			SchemaObject(map[string]any{
-				"entry_id": StringProp("message ID"),
+				"entry_id": StringProp("entry ID"),
 				"unread":   BooleanProp("true to mark as unread, false to mark as read", map[string]any{"default": false}),
 				"confirm":  BooleanProp("must be true to update status", map[string]any{"default": false}),
 			}, []string{"entry_id"}),
@@ -165,7 +165,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"flag_mail",
 			"Flag or unflag a mail. Requires confirm=true.",
 			SchemaObject(map[string]any{
-				"entry_id":    StringProp("message ID"),
+				"entry_id":    StringProp("entry ID"),
 				"flag_status": StringProp("status: 'flagged', 'complete', or 'notFlagged'", map[string]any{"enum": []string{"flagged", "complete", "notFlagged"}, "default": "flagged"}),
 				"confirm":     BooleanProp("must be true to update flag", map[string]any{"default": false}),
 			}, []string{"entry_id"}),
@@ -187,7 +187,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"delete_mail",
 			"Delete a mail by moving it to Deleted Items, or permanently. Requires confirm=true.",
 			SchemaObject(map[string]any{
-				"entry_id":  StringProp("message ID to delete"),
+				"entry_id":  StringProp("entry ID to delete"),
 				"permanent": BooleanProp("permanently delete instead of moving to Deleted Items", map[string]any{"default": false}),
 				"confirm":   BooleanProp("must be true to delete", map[string]any{"default": false}),
 			}, []string{"entry_id"}),
@@ -209,7 +209,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"update_draft",
 			"Update fields of an existing draft. Requires confirm=true.",
 			SchemaObject(map[string]any{
-				"entry_id":     StringProp("message ID of the draft"),
+				"entry_id":     StringProp("entry ID of the draft"),
 				"from_mailbox": StringProp("optional shared mailbox SMTP address"),
 				"to":           StringProp("recipient(s), separated by ',' or ';'"),
 				"subject":      StringProp("mail subject"),
@@ -265,7 +265,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"delete_draft",
 			"Delete an existing draft. Requires confirm=true.",
 			SchemaObject(map[string]any{
-				"entry_id":     StringProp("message ID of the draft"),
+				"entry_id":     StringProp("entry ID of the draft"),
 				"from_mailbox": StringProp("optional shared mailbox SMTP address"),
 				"confirm":      BooleanProp("must be true to delete the draft", map[string]any{"default": false}),
 			}, []string{"entry_id"}),
@@ -287,7 +287,7 @@ func MailWriteTools(ctx ToolContext) []ToolDefinition {
 			"forward_mail",
 			"Forward a mail. Creates a draft by default; send=true requires confirm=true and allow-send.",
 			SchemaObject(map[string]any{
-				"entry_id": StringProp("message ID to forward"),
+				"entry_id": StringProp("entry ID to forward"),
 				"to":       StringProp("recipient(s), separated by ',' or ';'"),
 				"body":     StringProp("optional comment to include in the forward"),
 				"send":     BooleanProp("send immediately instead of creating a draft", map[string]any{"default": false}),
