@@ -156,3 +156,121 @@ func TestListRulesSchemaError(t *testing.T) {
 		t.Fatalf("res=%+v", res)
 	}
 }
+
+func TestListFoldersRecursesToMaxDepthAndMapsExchangeFields(t *testing.T) {
+	setupAPISession(t, makeTestJWT("https://outlook.office.com/", "Mail.ReadWrite", 3600), "")
+	oldTransport := http.DefaultTransport
+	var paths []string
+	http.DefaultTransport = roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+		paths = append(paths, req.URL.Path)
+		var body string
+		switch req.URL.Path {
+		case "/api/v2.0/me/mailFolders":
+			body = `{"value":[{"Id":"inbox","DisplayName":"Inbox","ParentFolderId":null,"UnreadItemCount":2,"TotalItemCount":5}]}`
+		case "/api/v2.0/me/mailFolders/inbox/childFolders":
+			body = `{"value":[{"Id":"work","DisplayName":"Work","ParentFolderId":"inbox","UnreadItemCount":1,"TotalItemCount":3},{"Id":"empty","DisplayName":"Empty","ParentFolderId":"inbox","UnreadItemCount":0,"TotalItemCount":0}]}`
+		case "/api/v2.0/me/mailFolders/work/childFolders":
+			body = `{"value":[{"Id":"projects","DisplayName":"Projects","ParentFolderId":"work","UnreadItemCount":0,"TotalItemCount":1}]}`
+		case "/api/v2.0/me/mailFolders/empty/childFolders":
+			body = `{"value":[]}`
+		case "/api/v2.0/me/mailFolders/projects/childFolders":
+			t.Errorf("projects children fetched at max depth")
+			body = `{"value":[]}`
+		default:
+			t.Errorf("unexpected path %s", req.URL.Path)
+			body = `{"value":[]}`
+		}
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(bytes.NewBufferString(body)), Request: req}, nil
+	})
+	t.Cleanup(func() { http.DefaultTransport = oldTransport })
+
+	res := ListFolders(3)
+	if !res.OK {
+		t.Fatalf("ListFolders(3) failed: %+v", res.Err)
+	}
+	if len(res.Value) != 4 {
+		t.Fatalf("got %d folders, want 4: %+v", len(res.Value), res.Value)
+	}
+	wantIDs := []string{"inbox", "work", "projects", "empty"}
+	wantNames := []string{"Inbox", "Work", "Projects", "Empty"}
+	wantParents := []string{"", "inbox", "work", "inbox"}
+	for i, raw := range res.Value {
+		f := raw.(map[string]any)
+		if f["id"] != wantIDs[i] || f["name"] != wantNames[i] {
+			t.Fatalf("folder %d = %+v, want id=%s name=%s", i, f, wantIDs[i], wantNames[i])
+		}
+		if got, _ := f["parent_id"].(string); got != wantParents[i] {
+			t.Fatalf("folder %s parent_id = %q, want %q", wantIDs[i], got, wantParents[i])
+		}
+	}
+	if inbox := res.Value[0].(map[string]any); inbox["unread_count"] != 2.0 || inbox["total_count"] != 5.0 {
+		t.Fatalf("inbox counts = %+v", inbox)
+	}
+
+	paths = nil
+	res = ListFolders(2)
+	if !res.OK || len(res.Value) != 3 {
+		t.Fatalf("ListFolders(2) = %+v, err=%+v", res.Value, res.Err)
+	}
+	for _, p := range paths {
+		if p == "/api/v2.0/me/mailFolders/work/childFolders" {
+			t.Fatalf("ListFolders(2) fetched grandchildren at %s", p)
+		}
+	}
+
+	paths = nil
+	res = ListFolders(1)
+	if !res.OK || len(res.Value) != 1 || res.Value[0].(map[string]any)["id"] != "inbox" {
+		t.Fatalf("ListFolders(1) = %+v, err=%+v", res.Value, res.Err)
+	}
+	if len(paths) != 1 || paths[0] != "/api/v2.0/me/mailFolders" {
+		t.Fatalf("ListFolders(1) paths = %v", paths)
+	}
+}
+
+func TestListFoldersFollowsNextLinkGraphCase(t *testing.T) {
+	setupAPISession(t, "", makeTestJWT("https://graph.microsoft.com", "Mail.ReadWrite", 3600))
+	oldTransport := http.DefaultTransport
+	var paths []string
+	http.DefaultTransport = roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+		paths = append(paths, req.URL.Path)
+		var body string
+		switch {
+		case req.URL.Path == "/v1.0/me/mailFolders" && req.URL.Query().Get("$skiptoken") == "":
+			body = `{"value":[{"id":"inbox","displayName":"Inbox","parentFolderId":null,"unreadItemCount":1,"totalItemCount":4}],"@odata.nextLink":"https://graph.microsoft.com/v1.0/me/mailFolders?$skiptoken=page2"}`
+		case req.URL.Path == "/v1.0/me/mailFolders" && req.URL.Query().Get("$skiptoken") == "page2":
+			body = `{"value":[{"id":"archive","displayName":"Archive","parentFolderId":null,"unreadItemCount":0,"totalItemCount":2}]}`
+		case strings.HasSuffix(req.URL.Path, "/childFolders"):
+			body = `{"value":[]}`
+		default:
+			t.Errorf("unexpected request %s", req.URL.String())
+			body = `{"value":[]}`
+		}
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(bytes.NewBufferString(body)), Request: req}, nil
+	})
+	t.Cleanup(func() { http.DefaultTransport = oldTransport })
+
+	res := ListFolders(1)
+	if !res.OK {
+		t.Fatalf("ListFolders failed: %+v", res.Err)
+	}
+	if len(res.Value) != 2 {
+		t.Fatalf("folders = %+v, want 2", res.Value)
+	}
+	first, second := res.Value[0].(map[string]any), res.Value[1].(map[string]any)
+	if first["id"] != "inbox" || first["unread_count"] != 1.0 || second["id"] != "archive" || second["total_count"] != 2.0 {
+		t.Fatalf("folders = %+v %+v", first, second)
+	}
+	if _, ok := first["parent_id"]; ok {
+		t.Fatalf("root parent_id should be omitted: %+v", first)
+	}
+	foundNext := false
+	for _, p := range paths {
+		if p == "/v1.0/me/mailFolders" {
+			foundNext = true
+		}
+	}
+	if !foundNext || len(paths) < 2 {
+		t.Fatalf("paths = %v", paths)
+	}
+}
