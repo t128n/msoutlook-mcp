@@ -1,9 +1,7 @@
-node_modules/
 dist/
 *.exe
 *.log
 .DS_Store
 coverage/
 site/dist/
-site/.astro/
-site/node_modules/
+docs-check-tmp/

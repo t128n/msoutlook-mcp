@@ -8,10 +8,13 @@ All tools return a `ToolResponse` (`{ data, isError? }`). On failure, `isError` 
 
 ### outlook_login
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('outlook_login', { force: false });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("outlook_login", map[string]any{ "force": false })
+	_ = res
+}
 ```
 
 Trigger the interactive browser sign-in flow or refresh an existing [session](../learn.md#session-and-tokens).
@@ -23,10 +26,13 @@ Trigger the interactive browser sign-in flow or refresh an existing [session](..
 
 ### outlook_status
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('outlook_status', {});
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("outlook_status", map[string]any{})
+	_ = res
+}
 ```
 
 Check local [session](../learn.md#session-and-tokens) and [token](../learn.md#session-and-tokens) validity without opening a browser.
@@ -38,10 +44,13 @@ Check local [session](../learn.md#session-and-tokens) and [token](../learn.md#se
 
 ### health_check
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('health_check', {});
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("health_check", map[string]any{})
+	_ = res
+}
 ```
 
 Report server version, platform, [session](../learn.md#session-and-tokens) presence, [token](../learn.md#session-and-tokens) validity, and active [guardrails](../learn.md#guardrails).
@@ -53,10 +62,13 @@ Report server version, platform, [session](../learn.md#session-and-tokens) prese
 
 ### guardrails_status
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('guardrails_status', {});
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("guardrails_status", map[string]any{})
+	_ = res
+}
 ```
 
 Return the current [send switch](../learn.md#guardrails) policy read from disk.
@@ -68,10 +80,13 @@ Return the current [send switch](../learn.md#guardrails) policy read from disk.
 
 ### whoami
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('whoami', {});
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("whoami", map[string]any{})
+	_ = res
+}
 ```
 
 Fetch the authenticated Outlook user identity, email address, and unread inbox count.
@@ -85,10 +100,13 @@ Fetch the authenticated Outlook user identity, email address, and unread inbox c
 
 ### list_folders
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('list_folders', { max_depth: 3 });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("list_folders", map[string]any{ "max_depth": 3 })
+	_ = res
+}
 ```
 
 Return the mailbox folder tree up to `max_depth` levels. Read-only.
@@ -100,10 +118,13 @@ Return the mailbox folder tree up to `max_depth` levels. Read-only.
 
 ### list_mail
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('list_mail', { limit: 20, unread_only: false, sort: 'newest' });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("list_mail", map[string]any{ "limit": 20, "unread_only": false, "sort": "newest" })
+	_ = res
+}
 ```
 
 List recent mail summaries from a folder without message bodies. Supports [cursor](../learn.md#pagination-and-cursors) pagination.
@@ -115,10 +136,13 @@ List recent mail summaries from a folder without message bodies. Supports [curso
 
 ### read_mail
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('read_mail', { entry_id: '<entry_id>', include_html: false, attachments: 'metadata' });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("read_mail", map[string]any{ "entry_id": "<entry_id>", "include_html": false, "attachments": "metadata" })
+	_ = res
+}
 ```
 
 Read one email by its [entry ID](../learn.md#tools-and-modes), including body, recipients, flags, and attachment metadata or base64 content.
@@ -130,10 +154,13 @@ Read one email by its [entry ID](../learn.md#tools-and-modes), including body, r
 
 ### search_mail
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('search_mail', { query: 'quarterly report', limit: 20 });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("search_mail", map[string]any{ "query": "quarterly report", "limit": 20 })
+	_ = res
+}
 ```
 
 Search mail across folders by keyword or query string. Supports [cursor](../learn.md#pagination-and-cursors) pagination.
@@ -145,10 +172,13 @@ Search mail across folders by keyword or query string. Supports [cursor](../lear
 
 ### download_attachment
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('download_attachment', { entry_id: '<entry_id>', index: 0, dest_dir: './downloads' });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("download_attachment", map[string]any{ "entry_id": "<entry_id>", "index": 0, "dest_dir": "./downloads" })
+	_ = res
+}
 ```
 
 Save an attachment by message `entry_id` and zero-based attachment `index` to `dest_dir`.
@@ -162,10 +192,13 @@ Save an attachment by message `entry_id` and zero-based attachment `index` to `d
 
 ### create_draft
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('create_draft', { to: 'alice@example.com', subject: 'Hello', body: 'Body text' });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("create_draft", map[string]any{ "to": "alice@example.com", "subject": "Hello", "body": "Body text" })
+	_ = res
+}
 ```
 
 Create an unsent [draft](../learn.md#guardrails) in the Drafts folder. Never sends. Checks `to`, `cc`, `bcc`, and `from_mailbox` against [guardrails](../learn.md#guardrails).
@@ -177,10 +210,13 @@ Create an unsent [draft](../learn.md#guardrails) in the Drafts folder. Never sen
 
 ### send_draft
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('send_draft', { entry_id: '<entry_id>', confirm: true });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("send_draft", map[string]any{ "entry_id": "<entry_id>", "confirm": true })
+	_ = res
+}
 ```
 
 Send an existing [draft](../learn.md#guardrails). Requires `confirm=true` and [`allow_send`](configuration.md#allow_send) enabled.
@@ -192,10 +228,13 @@ Send an existing [draft](../learn.md#guardrails). Requires `confirm=true` and [`
 
 ### reply_mail
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('reply_mail', { entry_id: '<entry_id>', body: 'Thanks!', reply_all: false, send: false });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("reply_mail", map[string]any{ "entry_id": "<entry_id>", "body": "Thanks!", "reply_all": false, "send": false })
+	_ = res
+}
 ```
 
 Reply or reply-all to an email. Saves a [draft](../learn.md#guardrails) by default; passing `send: true` additionally requires `confirm=true` and [`allow_send`](configuration.md#allow_send).
@@ -207,10 +246,13 @@ Reply or reply-all to an email. Saves a [draft](../learn.md#guardrails) by defau
 
 ### move_mail
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('move_mail', { entry_id: '<entry_id>', folder: 'Archive', confirm: true });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("move_mail", map[string]any{ "entry_id": "<entry_id>", "folder": "Archive", "confirm": true })
+	_ = res
+}
 ```
 
 Move a message to another folder. Requires `confirm=true`.
@@ -222,10 +264,13 @@ Move a message to another folder. Requires `confirm=true`.
 
 ### mark_read
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('mark_read', { entry_id: '<entry_id>', unread: false, confirm: true });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("mark_read", map[string]any{ "entry_id": "<entry_id>", "unread": false, "confirm": true })
+	_ = res
+}
 ```
 
 Mark a message as read or unread. Requires `confirm=true`.
@@ -237,10 +282,13 @@ Mark a message as read or unread. Requires `confirm=true`.
 
 ### flag_mail
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('flag_mail', { entry_id: '<entry_id>', flag_status: 'flagged', confirm: true });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("flag_mail", map[string]any{ "entry_id": "<entry_id>", "flag_status": "flagged", "confirm": true })
+	_ = res
+}
 ```
 
 Set the flag status on a message. Requires `confirm=true`.
@@ -254,10 +302,13 @@ Set the flag status on a message. Requires `confirm=true`.
 
 ### list_events
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('list_events', { days_ahead: 7, days_back: 0, limit: 50 });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("list_events", map[string]any{ "days_ahead": 7, "days_back": 0, "limit": 50 })
+	_ = res
+}
 ```
 
 List calendar events in a window around now, expanding recurrences. Read-only.
@@ -269,10 +320,13 @@ List calendar events in a window around now, expanding recurrences. Read-only.
 
 ### read_event
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('read_event', { entry_id: '<entry_id>' });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("read_event", map[string]any{ "entry_id": "<entry_id>" })
+	_ = res
+}
 ```
 
 Read a single calendar event by its [entry ID](../learn.md#tools-and-modes), including body, attendees, times, and response status.
@@ -284,10 +338,13 @@ Read a single calendar event by its [entry ID](../learn.md#tools-and-modes), inc
 
 ### find_freeslots
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('find_freeslots', { duration_minutes: 30, days_ahead: 7, limit: 10 });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("find_freeslots", map[string]any{ "duration_minutes": 30, "days_ahead": 7, "limit": 10 })
+	_ = res
+}
 ```
 
 Find free time slots on your primary calendar.
@@ -299,10 +356,13 @@ Find free time slots on your primary calendar.
 
 ### find_freeslots_multi
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('find_freeslots_multi', { attendees: 'alice@example.com,bob@example.com', duration_minutes: 30 });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("find_freeslots_multi", map[string]any{ "attendees": "alice@example.com,bob@example.com", "duration_minutes": 30 })
+	_ = res
+}
 ```
 
 Find overlapping free time slots for yourself and multiple attendees.
@@ -314,15 +374,18 @@ Find overlapping free time slots for yourself and multiple attendees.
 
 ### create_event_draft
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('create_event_draft', {
-  subject: 'Sync',
-  start: '2026-12-05T10:00:00Z',
-  end: '2026-12-05T10:30:00Z',
-  attendees: 'alice@example.com',
-});
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("create_event_draft", map[string]any{
+  "subject": "Sync",
+  "start": "2026-12-05T10:00:00Z",
+  "end": "2026-12-05T10:30:00Z",
+  "attendees": "alice@example.com",
+})
+	_ = res
+}
 ```
 
 Create a [draft](../learn.md#guardrails) calendar event without sending invitations.
@@ -334,10 +397,13 @@ Create a [draft](../learn.md#guardrails) calendar event without sending invitati
 
 ### send_event_invites
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('send_event_invites', { entry_id: '<entry_id>', confirm: true });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("send_event_invites", map[string]any{ "entry_id": "<entry_id>", "confirm": true })
+	_ = res
+}
 ```
 
 Send meeting invitations for a draft calendar event. Requires `confirm=true` and [`allow_send`](configuration.md#allow_send) enabled.
@@ -349,10 +415,13 @@ Send meeting invitations for a draft calendar event. Requires `confirm=true` and
 
 ### respond_meeting
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('respond_meeting', { entry_id: '<entry_id>', response: 'accept', send_response: true, confirm: true });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("respond_meeting", map[string]any{ "entry_id": "<entry_id>", "response": "accept", "send_response": true, "confirm": true })
+	_ = res
+}
 ```
 
 Respond to a meeting invitation (`accept`, `decline`, or `tentative`). Requires `confirm=true`; sending a response message also requires [`allow_send`](configuration.md#allow_send).
@@ -366,10 +435,13 @@ Respond to a meeting invitation (`accept`, `decline`, or `tentative`). Requires 
 
 ### list_rules
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('list_rules', {});
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("list_rules", map[string]any{})
+	_ = res
+}
 ```
 
 List inbox rules and their enabled status. Read-only.
@@ -381,15 +453,18 @@ List inbox rules and their enabled status. Read-only.
 
 ### create_rule
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('create_rule', {
-  name: 'Archive newsletters',
-  conditions: { senderContains: ['newsletter'] },
-  actions: { moveToFolder: 'Archive' },
-  confirm: true,
-});
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("create_rule", map[string]any{
+		"name":       "Archive newsletters",
+		"conditions": map[string]any{"senderContains": []any{"newsletter"}},
+		"actions":    map[string]any{"moveToFolder": "Archive"},
+		"confirm":    true,
+	})
+	_ = res
+}
 ```
 
 Create an inbox rule. Requires `confirm=true`; rules with `forward_to` also require [`allow_send`](configuration.md#allow_send).
@@ -401,10 +476,13 @@ Create an inbox rule. Requires `confirm=true`; rules with `forward_to` also requ
 
 ### toggle_rule
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('toggle_rule', { rule_id: '<rule_id>', enabled: true, confirm: true });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("toggle_rule", map[string]any{ "rule_id": "<rule_id>", "enabled": true, "confirm": true })
+	_ = res
+}
 ```
 
 Enable or disable an existing inbox rule. Requires `confirm=true`.
@@ -416,10 +494,13 @@ Enable or disable an existing inbox rule. Requires `confirm=true`.
 
 ### delete_rule
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('delete_rule', { rule_id: '<rule_id>', confirm: true });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("delete_rule", map[string]any{ "rule_id": "<rule_id>", "confirm": true })
+	_ = res
+}
 ```
 
 Delete an inbox rule. Requires `confirm=true`.
@@ -431,10 +512,13 @@ Delete an inbox rule. Requires `confirm=true`.
 
 ### search_contacts
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('search_contacts', { query: 'Sarah', limit: 20 });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("search_contacts", map[string]any{ "query": "Sarah", "limit": 20 })
+	_ = res
+}
 ```
 
 Search personal and organizational contacts by name or email address. Read-only.
@@ -446,10 +530,13 @@ Search personal and organizational contacts by name or email address. Read-only.
 
 ### get_contact_details
 
-```ts
-import type { ToolRegistry } from '../../src/tools/registry.js';
-declare const registry: ToolRegistry;
-const res = await registry.call('get_contact_details', { entry_id: '<entry_id>' });
+```go
+import "github.com/t128n/msoutlook-mcp/internal/tools"
+
+func useTool(registry *tools.ToolRegistry) {
+	res := registry.Call("get_contact_details", map[string]any{ "entry_id": "<entry_id>" })
+	_ = res
+}
 ```
 
 Retrieve contact details by [entry ID](../learn.md#tools-and-modes). Read-only.

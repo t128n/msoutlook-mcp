@@ -20,17 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-go@v5
         with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: site/package-lock.json
-      - name: Install dependencies
-        working-directory: site
-        run: npm ci
-      - name: Build Starlight site
-        working-directory: site
-        run: npm run build
+          go-version-file: go.mod
+          cache: true
+      - name: Build documentation site
+        run: go run ./cmd/docs-site -out site/dist
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

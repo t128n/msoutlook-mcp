@@ -61,7 +61,7 @@ The server creates `config.json` on first run with `allow_send: false`. If you s
 
 ## How it works
 
-1. `outlook_login` launches a system browser context (Edge on Windows, Chrome on macOS/Linux) to `https://outlook.cloud.microsoft/mail/`.
+1. `outlook_login` launches a visible system browser context (Edge on Windows, Chrome on macOS/Linux, with other pre-installed Chrome, Edge, or Chromium browsers as fallback) to `https://outlook.cloud.microsoft/mail/`.
 2. The server extracts, decrypts (MSAL v4+), and stores session cookies and Microsoft Authentication Library (MSAL) cache entries in `$XDG_STATE_HOME/msoutlook-mcp` (`~/.local/state/msoutlook-mcp` by default on macOS and Linux, `%LOCALAPPDATA%\msoutlook-mcp` on Windows, or `MSOUTLOOK_MCP_HOME`) with AES-256-GCM encryption.
 3. Routine operations call Microsoft Graph REST endpoints (`https://graph.microsoft.com/v1.0/`) using the first-party Bearer token.
 4. Expiring tokens refresh automatically over HTTP via Azure AD OAuth2 token endpoint (`login.microsoftonline.com`), falling back to headless browser SSO if needed.
@@ -70,28 +70,28 @@ The server creates `config.json` on first run with `allow_send: false`. If you s
 
 ## CLI usage
 
-The repository also ships a standalone `msoutlook` CLI. From a source checkout (see [Development](#development)), run it with `npm run cli --`:
+The repository also ships a standalone `msoutlook` CLI. From a source checkout (see [Development](#development)), run it with `go run ./cmd/msoutlook`:
 
 ```bash
 # One-command setup (auto-creates config.json, signs in, prints MCP config)
-npm run cli -- setup
+go run ./cmd/msoutlook setup
 
 # Check status and sign in
-npm run cli -- status
-npm run cli -- login
+go run ./cmd/msoutlook status
+go run ./cmd/msoutlook login
 
 # List and read mail
-npm run cli -- list_mail --limit 5
-npm run cli -- read_mail "entry_id"
-npm run cli -- search_mail "quarterly report"
+go run ./cmd/msoutlook list_mail --limit 5
+go run ./cmd/msoutlook read_mail "entry_id"
+go run ./cmd/msoutlook search_mail "quarterly report"
 
 # Calendar & free slots
-npm run cli -- list_events --days_ahead 7
-npm run cli -- find_freeslots --duration_minutes 30
+go run ./cmd/msoutlook list_events --days_ahead 7
+go run ./cmd/msoutlook find_freeslots --duration_minutes 30
 
 # Contacts & Rules
-npm run cli -- search_contacts "Sarah"
-npm run cli -- list_rules
+go run ./cmd/msoutlook search_contacts "Sarah"
+go run ./cmd/msoutlook list_rules
 ```
 
 ---
@@ -163,9 +163,10 @@ Clone the repository and run the test suite and build locally:
 ```bash
 git clone https://github.com/t128n/msoutlook-mcp.git
 cd msoutlook-mcp
-npm install
-npm test
-npm run build
+go test ./...
+go vet ./...
+go build ./...
+go run ./cmd/docs-check
 ```
 
 ---

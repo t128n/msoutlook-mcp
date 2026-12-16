@@ -76,10 +76,10 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Provide your msoutlook-mcp version, Node.js version, and operating system.
+      description: Provide your msoutlook-mcp version, Go version, and operating system.
       placeholder: |
         - msoutlook-mcp version: 0.3.1
-        - Node.js version: v20.x.x
+        - Go version: go1.24.x
         - OS: macOS / Linux / Windows
     validations:
       required: true
