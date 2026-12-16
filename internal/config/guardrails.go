@@ -1,5 +1,7 @@
 package config
 
+import "sync"
+
 type GuardrailsStatus struct {
 	AllowSendDirect bool   `json:"allow_send_direct"`
 	Policy          string `json:"policy"`
@@ -13,19 +15,39 @@ type SendCheck struct {
 
 // Guardrails reads config.json at check time so edits take effect without restart.
 type Guardrails struct {
-	provider func() (Config, error)
+	mu     sync.RWMutex
+	static *Config
+	load   func() (Config, error)
 }
 
 func NewGuardrails(cfg Config) *Guardrails {
-	return &Guardrails{provider: func() (Config, error) { return cfg, nil }}
+	return &Guardrails{static: &cfg}
 }
 
 func GuardrailsFromPaths(paths AppPaths) *Guardrails {
-	return &Guardrails{provider: func() (Config, error) { return LoadConfig(paths) }}
+	return &Guardrails{load: func() (Config, error) { return LoadConfig(paths) }}
 }
 
 func (g *Guardrails) config() (Config, error) {
-	return g.provider()
+	g.mu.RLock()
+	if g.static != nil {
+		cfg := *g.static
+		g.mu.RUnlock()
+		return cfg, nil
+	}
+	load := g.load
+	g.mu.RUnlock()
+	return load()
+}
+
+// SetAllowSend updates an in-memory guardrails copy. Guardrails backed by
+// config paths already reflect the saved config on disk.
+func (g *Guardrails) SetAllowSend(enabled bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.static != nil {
+		g.static.AllowSend = enabled
+	}
 }
 
 func (g *Guardrails) Status() (GuardrailsStatus, error) {

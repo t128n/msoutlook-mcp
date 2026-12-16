@@ -99,28 +99,36 @@ go run ./cmd/msoutlook list_rules
 ## Available tools
 
 ### Mail read and search
-- `list_folders`: Explore mailbox folder tree
-- `list_mail`: List recent mail summaries from Inbox or specific folder
+- `list_folders`: Explore the nested mailbox folder tree (`max_depth` up to 6, optional shared mailbox)
+- `list_mail`: List recent mail summaries from Inbox or a specific folder with cursor pagination
 - `read_mail`: Read full email body, headers, and attachments (metadata or base64)
-- `search_mail`: Search mail across folders using keywords
+- `search_mail`: Search mail across folders or within one folder using keywords
 - `download_attachment`: Save email attachment to local disk
 
 ### Mail write and actions
-- `create_draft`: Create draft in Drafts folder
-- `send_draft`: Send existing draft (`confirm=true` and `allow_send: true` required)
-- `reply_mail`: Reply or reply-all to an email
+- `create_draft`: Create draft in Drafts folder (optional shared mailbox sender)
+- `send_draft`: Send existing draft (`confirm=true` and `allow_send: true` required; supports shared mailbox drafts)
+- `reply_mail`: Reply or reply-all to an email (sends only with `send=true`, `confirm=true`, and `allow_send: true`)
 - `move_mail`: Move message to another folder (`confirm=true`)
 - `mark_read`: Mark message as read or unread (`confirm=true`)
 - `flag_mail`: Set flag status on message (`confirm=true`)
+- `delete_mail`: Move a message to Deleted Items or delete permanently (`confirm=true`)
+- `update_draft`: Update fields of an existing draft (`confirm=true`; supports shared mailbox drafts)
+- `delete_draft`: Delete an existing draft (`confirm=true`; supports shared mailbox drafts)
+- `forward_mail`: Forward a message to a draft, or send with `send=true` (`confirm=true` and `allow_send: true`)
 
 ### Calendar
-- `list_events`: List calendar events in a window (recurrences expanded)
+- `list_events`: List calendar events in a window (recurrences expanded; optional calendar name or ID)
+- `list_calendars`: List calendars with IDs, names, and default flags
 - `read_event`: Get full event details, attendees, and body
 - `find_freeslots`: Find free time slots on primary calendar
 - `find_freeslots_multi`: Find overlapping free slots for multiple attendees
 - `create_event_draft`: Create a draft calendar event
-- `send_event_invites`: Send meeting invitations (`confirm=true`)
-- `respond_meeting`: Accept, decline, or tentatively accept an invitation (`confirm=true`)
+- `send_event_invites`: Send meeting invitations (`confirm=true` and `allow_send: true`)
+- `respond_meeting`: Accept, decline, or tentatively accept an invitation (`confirm=true`; sending a response needs `allow_send: true`)
+- `update_event`: Update fields of an existing event (`confirm=true`, `allow_send`)
+- `delete_event`: Delete a calendar event (`confirm=true`, `allow_send`)
+- `cancel_event`: Cancel an event and notify attendees (`confirm=true` and `allow_send: true`)
 
 ### Contacts and rules
 - `search_contacts`: Search contacts by name or email
@@ -134,6 +142,7 @@ go run ./cmd/msoutlook list_rules
 - `whoami`: Get authenticated user profile and unread counts
 - `health_check`: Inspect token validity, session state, and guardrails
 - `guardrails_status`: View current send permissions (`allow_send`)
+- `set_allow_send`: Enable or disable `allow_send` in `config.json` (`confirm=true`)
 - `outlook_login`: Trigger browser sign-in
 - `outlook_status`: Check authentication state
 

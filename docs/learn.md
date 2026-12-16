@@ -51,7 +51,7 @@ Assistants speak Model Context Protocol (MCP) over stdio, while shell scripts an
 
 `msoutlook-mcp` exposes one **tool** registry across two modes:
 
-- **MCP server**: `msoutlook-mcp` runs over stdio, exposes 29 tools, serves the [`outlook://status`](reference/configuration.md#outlook-status) resource, and retries once after refreshing expired tokens.
+- **MCP server**: `msoutlook-mcp` runs over stdio, exposes 38 tools, serves the [`outlook://status`](reference/configuration.md#outlook-status) resource, and retries once after refreshing expired tokens.
 - **CLI**: `msoutlook` parses `--key value` flags and calls the exact same tool registry.
 
 The following example initializes the shared tool registry and lists its tool names:
@@ -85,9 +85,10 @@ An autonomous assistant with write access to your mailbox can send messages to w
 
 A **guardrail** enforces safety in code before any outgoing or destructive action runs:
 
-- **Draft first**: [`create_draft`](reference/tools.md#create_draft) and [`create_event_draft`](reference/tools.md#create_event_draft) save a **draft** without sending.
-- **Send switch**: [`allow_send`](reference/configuration.md#allow_send) defaults to `false` in auto-created `config.json`, blocking [`send_draft`](reference/tools.md#send_draft), [`send_event_invites`](reference/tools.md#send_event_invites), direct [`reply_mail`](reference/tools.md#reply_mail), and [`respond_meeting`](reference/tools.md#respond_meeting) responses.
-- **Confirmation flag**: State-changing tools such as [`send_draft`](reference/tools.md#send_draft), [`move_mail`](reference/tools.md#move_mail), [`mark_read`](reference/tools.md#mark_read), [`flag_mail`](reference/tools.md#flag_mail), [`create_rule`](reference/tools.md#create_rule), [`toggle_rule`](reference/tools.md#toggle_rule), and [`delete_rule`](reference/tools.md#delete_rule) require `confirm=true`.
+- **Draft first**: [`create_draft`](reference/tools.md#create_draft), [`create_event_draft`](reference/tools.md#create_event_draft), [`reply_mail`](reference/tools.md#reply_mail), and [`forward_mail`](reference/tools.md#forward_mail) save a **draft** without sending by default.
+- **Send switch**: [`allow_send`](reference/configuration.md#allow_send) defaults to `false` in auto-created `config.json`, blocking [`send_draft`](reference/tools.md#send_draft), [`send_event_invites`](reference/tools.md#send_event_invites), direct [`reply_mail`](reference/tools.md#reply_mail), [`forward_mail`](reference/tools.md#forward_mail) with `send=true`, [`cancel_event`](reference/tools.md#cancel_event), and [`respond_meeting`](reference/tools.md#respond_meeting) responses when `send_response` is true. Use [`set_allow_send`](reference/tools.md#set_allow_send) with `confirm=true` or edit `config.json` directly to change it.
+- **Confirmation flag**: State-changing tools such as [`send_draft`](reference/tools.md#send_draft), [`move_mail`](reference/tools.md#move_mail), [`mark_read`](reference/tools.md#mark_read), [`flag_mail`](reference/tools.md#flag_mail), [`delete_mail`](reference/tools.md#delete_mail), [`update_draft`](reference/tools.md#update_draft), [`delete_draft`](reference/tools.md#delete_draft), [`forward_mail`](reference/tools.md#forward_mail), [`send_event_invites`](reference/tools.md#send_event_invites), [`respond_meeting`](reference/tools.md#respond_meeting), [`update_event`](reference/tools.md#update_event), [`delete_event`](reference/tools.md#delete_event), [`cancel_event`](reference/tools.md#cancel_event), [`create_rule`](reference/tools.md#create_rule), [`toggle_rule`](reference/tools.md#toggle_rule), [`delete_rule`](reference/tools.md#delete_rule), and [`set_allow_send`](reference/tools.md#set_allow_send) require `confirm=true`.
+- **Shared mailboxes**: [`list_folders`](reference/tools.md#list_folders) and [`list_mail`](reference/tools.md#list_mail) accept `mailbox`, while [`create_draft`](reference/tools.md#create_draft), [`send_draft`](reference/tools.md#send_draft), [`update_draft`](reference/tools.md#update_draft), and [`delete_draft`](reference/tools.md#delete_draft) accept `from_mailbox` to route requests to `/users/{address}`. Shared mailboxes are not allowlisted.
 
 The following example creates a `Guardrails` instance with sending disabled:
 
@@ -112,9 +113,9 @@ See [Pagination and cursors](#pagination-and-cursors) for how large mailboxes re
 
 ## Pagination and cursors
 
-Mailboxes hold thousands of messages. Returning every message in one response exceeds context limits, while integer offsets skip or duplicate items when new mail arrives.
+Mailboxes hold thousands of messages. Returning every message in one response exceeds context limits, so both mail listing tools page results with an explicit `truncated` flag and an optional `next_cursor`.
 
-[`list_mail`](reference/tools.md#list_mail) and [`search_mail`](reference/tools.md#search_mail) solve this with an opaque **cursor** and explicit truncation metadata. When a page hits `limit`, the response sets `truncated: true` and returns `next_cursor`. Passing that `next_cursor` back with the same query continues from the exact boundary without gaps or duplicates.
+[`list_mail`](reference/tools.md#list_mail) uses a stringified non-negative integer skip offset as its **cursor**; when more items exist it sets `truncated: true` and returns `next_cursor`. [`search_mail`](reference/tools.md#search_mail) returns the Graph `@odata.nextLink` HTTPS URL as an opaque `next_cursor`. Pass the returned `next_cursor` back with the same filter arguments to fetch the next page.
 
 The following example registers [`list_mail`](reference/tools.md#list_mail) on a tool registry:
 

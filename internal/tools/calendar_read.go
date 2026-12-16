@@ -21,7 +21,8 @@ func CalendarReadTools(ctx ToolContext) []ToolDefinition {
 				daysAhead := Integer(args, "days_ahead", 7, 0, 365)
 				daysBack := Integer(args, "days_back", 0, 0, 365)
 				limit := Integer(args, "limit", 50, 1, 200)
-				res := api.ListEvents(api.ListEventsOptions{DaysAhead: daysAhead, DaysBack: daysBack, Limit: limit})
+				calendar := OptionalString(args, "calendar")
+				res := api.ListEvents(api.ListEventsOptions{DaysAhead: daysAhead, DaysBack: daysBack, Limit: limit, Calendar: calendar})
 				if !res.OK {
 					return Fail(string(res.Err.Code), res.Err.Message)
 				}
@@ -32,10 +33,25 @@ func CalendarReadTools(ctx ToolContext) []ToolDefinition {
 			},
 		),
 		Tool(
+			"list_calendars",
+			"List calendars with id, name and default flag. Read-only.",
+			SchemaObject(map[string]any{}, nil),
+			func(args map[string]any) ToolResponse {
+				res := api.ListCalendars()
+				if !res.OK {
+					return Fail(string(res.Err.Code), res.Err.Message)
+				}
+				return OK(map[string]any{
+					"count":     len(res.Value),
+					"calendars": res.Value,
+				})
+			},
+		),
+		Tool(
 			"read_event",
 			"Read one calendar event by ID. Body, attendees, times and status.",
 			SchemaObject(map[string]any{
-				"entry_id":       StringProp("event ID"),
+				"entry_id":       StringProp("entry ID"),
 				"max_body_bytes": NumberProp("maximum bytes for body (default 50000)"),
 			}, []string{"entry_id"}),
 			func(args map[string]any) ToolResponse {

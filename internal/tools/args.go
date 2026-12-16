@@ -156,6 +156,44 @@ func StringList(args map[string]any, key string) []string {
 	}
 }
 
+func RequireOneOf(args map[string]any, key string, allowed []string) string {
+	value, exists := args[key]
+	if !exists || value == nil {
+		panic(&ToolArgumentError{Message: fmt.Sprintf("%s must be one of: %s", key, strings.Join(allowed, ", "))})
+	}
+	s, ok := value.(string)
+	if !ok {
+		panic(&ToolArgumentError{Message: fmt.Sprintf("%s must be one of: %s", key, strings.Join(allowed, ", "))})
+	}
+	s = strings.TrimSpace(s)
+	if s != "" {
+		for _, candidate := range allowed {
+			if s == candidate {
+				return s
+			}
+		}
+	}
+	panic(&ToolArgumentError{Message: fmt.Sprintf("%s must be one of: %s", key, strings.Join(allowed, ", "))})
+}
+
+func RequireInteger(args map[string]any, key string, min, max int) int {
+	value, exists := args[key]
+	if !exists || value == nil {
+		panic(&ToolArgumentError{Message: fmt.Sprintf("%s is required", key)})
+	}
+	if s, ok := value.(string); ok && strings.TrimSpace(s) == "" {
+		panic(&ToolArgumentError{Message: fmt.Sprintf("%s must be an integer", key)})
+	}
+	parsed, ok := jsNumber(value)
+	if !ok || math.IsNaN(parsed) || math.IsInf(parsed, 0) || parsed != math.Trunc(parsed) {
+		panic(&ToolArgumentError{Message: fmt.Sprintf("%s must be an integer", key)})
+	}
+	if parsed < float64(min) || parsed > float64(max) {
+		panic(&ToolArgumentError{Message: fmt.Sprintf("%s must be between %d and %d", key, min, max)})
+	}
+	return int(parsed)
+}
+
 func OneOf(args map[string]any, key string, allowed []string, fallback string) string {
 	value, exists := args[key]
 	if !exists || value == nil {

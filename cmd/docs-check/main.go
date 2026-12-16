@@ -63,6 +63,7 @@ func main() {
 	findings = append(findings, checkCoverage(root, docsDir, surface)...)
 	findings = append(findings, checkCrossLinks(root, docsDir, files, surface)...)
 	findings = append(findings, checkLinks(root, docsDir, files)...)
+	findings = append(findings, checkToolDocsDrift(root, docsDir, surface)...)
 	findings = append(findings, checkRedirects(root, docsDir, files, updateURLs)...)
 
 	if len(findings) > 0 {
@@ -168,6 +169,7 @@ func extractAnchors(markdown string) map[string]bool {
 
 type surface struct {
 	tools      map[string]bool
+	toolProps  map[string]map[string]bool
 	configKeys map[string]bool
 	envVars    map[string]bool
 	resources  map[string]bool
@@ -186,6 +188,7 @@ func getPublicSurface(root string) (surface, error) {
 	})
 	s := surface{
 		tools:      map[string]bool{},
+		toolProps:  map[string]map[string]bool{},
 		configKeys: map[string]bool{},
 		envVars:    map[string]bool{},
 		resources:  map[string]bool{},
@@ -195,6 +198,13 @@ func getPublicSurface(root string) (surface, error) {
 	}
 	for _, t := range registry.List() {
 		s.tools[t.Name] = true
+		props := map[string]bool{}
+		if schemaProps, ok := t.InputSchema["properties"].(map[string]any); ok {
+			for name := range schemaProps {
+				props[name] = true
+			}
+		}
+		s.toolProps[t.Name] = props
 	}
 	for _, key := range []string{"version", "allow_send"} {
 		s.configKeys[key] = true
@@ -569,6 +579,187 @@ func checkLinks(root, docsDir string, files []string) []finding {
 						})
 					}
 				}
+			}
+		}
+	}
+	return findings
+}
+
+func collectRuntimeErrorCodes(root string) map[string]bool {
+	codes := map[string]bool{}
+	constNames := map[string]string{}
+	patterns := []*regexp.Regexp{
+		regexp.MustCompile(`ErrorCode\s*=\s*"([A-Z][A-Z0-9_]*)"`),
+		regexp.MustCompile(`Fail\(\s*"([A-Z][A-Z0-9_]*)"`),
+		regexp.MustCompile(`FailNoMessage\(\s*"([A-Z][A-Z0-9_]*)"`),
+		regexp.MustCompile(`failInternal\(\s*"([A-Z][A-Z0-9_]*)"`),
+		regexp.MustCompile(`Code:\s*"([A-Z][A-Z0-9_]*)"`),
+		regexp.MustCompile(`\.Code\s*[:=]\s*"([A-Z][A-Z0-9_]*)"`),
+	}
+	constPattern := regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_]*)\s+ErrorCode\s*=\s*"([A-Z][A-Z0-9_]*)"`)
+	createErrPattern := regexp.MustCompile(`CreateError\(\s*types\.([A-Za-z_][A-Za-z0-9_]*)`)
+	internalDir := filepath.Join(root, "internal")
+	_ = filepath.Walk(internalDir, func(path string, info os.FileInfo, err error) error {
+		if err != nil || info == nil || info.IsDir() {
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		data, readErr := os.ReadFile(path)
+		if readErr != nil {
+			return nil
+		}
+		text := string(data)
+		for _, match := range constPattern.FindAllStringSubmatch(text, -1) {
+			constNames[match[1]] = match[2]
+			codes[match[2]] = true
+		}
+		for _, match := range createErrPattern.FindAllStringSubmatch(text, -1) {
+			if code, ok := constNames[match[1]]; ok {
+				codes[code] = true
+			}
+		}
+		for _, pattern := range patterns {
+			for _, match := range pattern.FindAllStringSubmatch(text, -1) {
+				codes[match[1]] = true
+			}
+		}
+		return nil
+	})
+	return codes
+}
+
+var (
+	paramDeclPattern       = regexp.MustCompile(`^([a-z][a-z0-9_]*)\??:`)
+	errorCodeTokenPattern  = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
+	unbacktickedErrorToken = regexp.MustCompile(`\b[A-Z][A-Z0-9_]{2,}\b`)
+	backtickSpanPattern    = regexp.MustCompile("`([^`]+)`")
+	paramsMarker           = "**Parameters**:"
+	errorsMarker           = "**Errors**:"
+)
+
+// Common uppercase prose acronyms allowed outside backticks on **Errors** lines.
+var proseAcronyms = map[string]bool{
+	"API": true, "HTTP": true, "HTTPS": true, "URL": true, "ID": true,
+	"JSON": true, "ISO": true, "MCP": true, "SMTP": true, "RFC": true,
+	"UTC": true, "JWT": true,
+}
+
+func parseDocumentedParams(line string) ([]string, bool) {
+	idx := strings.Index(line, paramsMarker)
+	if idx < 0 {
+		return nil, false
+	}
+	rest := strings.TrimSpace(line[idx+len(paramsMarker):])
+	if strings.HasPrefix(strings.ToLower(rest), "none") {
+		return []string{}, true
+	}
+	names := make([]string, 0)
+	seen := map[string]bool{}
+	for _, match := range backtickSpanPattern.FindAllStringSubmatch(rest, -1) {
+		token := strings.TrimSpace(match[1])
+		decl := paramDeclPattern.FindStringSubmatch(token)
+		if decl == nil {
+			continue
+		}
+		name := decl[1]
+		if !seen[name] {
+			seen[name] = true
+			names = append(names, name)
+		}
+	}
+	return names, true
+}
+
+func extractErrorTokens(line string) []string {
+	idx := strings.Index(line, errorsMarker)
+	if idx < 0 {
+		return nil
+	}
+	rest := line[idx+len(errorsMarker):]
+	tokens := make([]string, 0)
+	seen := map[string]bool{}
+	add := func(token string) {
+		token = strings.TrimSpace(token)
+		if token == "" || seen[token] || !errorCodeTokenPattern.MatchString(token) {
+			return
+		}
+		seen[token] = true
+		tokens = append(tokens, token)
+	}
+	for _, match := range backtickSpanPattern.FindAllStringSubmatch(rest, -1) {
+		add(match[1])
+	}
+	// Also catch un-backticked uppercase code-like tokens while ignoring prose acronyms.
+	stripped := backtickSpanPattern.ReplaceAllString(rest, " ")
+	for _, token := range unbacktickedErrorToken.FindAllString(stripped, -1) {
+		if !proseAcronyms[token] {
+			add(token)
+		}
+	}
+	return tokens
+}
+
+func checkToolDocsDrift(root, docsDir string, surface surface) []finding {
+	findings := make([]finding, 0)
+	toolsMd := filepath.Join(docsDir, "reference", "tools.md")
+	data, err := os.ReadFile(toolsMd)
+	if err != nil {
+		return findings
+	}
+	runtimeCodes := collectRuntimeErrorCodes(root)
+	entries := extractH3Entries(string(data))
+	for _, entry := range entries {
+		toolName := entry.name
+		if !surface.tools[toolName] {
+			continue
+		}
+		lines := strings.Split(entry.body, "\n")
+		sawParamsLine := false
+		documentedParams := map[string]bool{}
+		for _, rawLine := range lines {
+			line := strings.TrimSuffix(rawLine, "\r")
+			if strings.Contains(line, paramsMarker) {
+				sawParamsLine = true
+				names, _ := parseDocumentedParams(line)
+				for _, name := range names {
+					documentedParams[name] = true
+				}
+			}
+			if strings.Contains(line, errorsMarker) {
+				for _, code := range extractErrorTokens(line) {
+					if !runtimeCodes[code] {
+						findings = append(findings, finding{
+							"errors", relTo(root, toolsMd),
+							fmt.Sprintf("Tool %s documents unknown error code `%s` (not emitted by runtime)", toolName, code),
+						})
+					}
+				}
+			}
+		}
+		props := surface.toolProps[toolName]
+		if !sawParamsLine {
+			findings = append(findings, finding{
+				"parameters", relTo(root, toolsMd),
+				fmt.Sprintf("Tool %s is missing a %s line", toolName, paramsMarker),
+			})
+			continue
+		}
+		for name := range documentedParams {
+			if !props[name] {
+				findings = append(findings, finding{
+					"parameters", relTo(root, toolsMd),
+					fmt.Sprintf("Tool %s documents unknown parameter `%s` (not in inputSchema.properties)", toolName, name),
+				})
+			}
+		}
+		for name := range props {
+			if !documentedParams[name] {
+				findings = append(findings, finding{
+					"parameters", relTo(root, toolsMd),
+					fmt.Sprintf("Tool %s is missing documented parameter `%s`", toolName, name),
+				})
 			}
 		}
 	}

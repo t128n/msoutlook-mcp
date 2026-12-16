@@ -6,7 +6,7 @@ This guide assumes you understand [Pagination and cursors](../learn.md#paginatio
 
 ## 1. Request the first page
 
-Call [`list_mail`](../reference/tools.md#list_mail) with a `limit`.
+Call [`list_mail`](../reference/tools.md#list_mail) with a `limit`. Its `next_cursor` is a stringified non-negative integer skip offset.
 
 ```json
 {
@@ -31,7 +31,7 @@ If the response includes `"truncated": true`, read the `next_cursor` string and 
 
 ## 3. Repeat until `truncated` is `false`
 
-Stop when `truncated` is `false` and `next_cursor` is omitted. The same pattern applies to [`search_mail`](../reference/tools.md#search_mail).
+Stop when `truncated` is `false` and `next_cursor` is omitted. The same pattern applies to [`search_mail`](../reference/tools.md#search_mail), whose `next_cursor` is instead an opaque HTTPS Graph next-link URL.
 
 ## Complete example
 

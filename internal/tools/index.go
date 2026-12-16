@@ -5,7 +5,7 @@ type CreateToolsOptions struct {
 }
 
 func CreateTools(ctx ToolContext) *ToolRegistry {
-	definitions := make([]ToolDefinition, 0, 29)
+	definitions := make([]ToolDefinition, 0, 38)
 	definitions = append(definitions, AuthTools(ctx)...)
 	definitions = append(definitions, MailReadTools(ctx)...)
 	definitions = append(definitions, MailWriteTools(ctx)...)
