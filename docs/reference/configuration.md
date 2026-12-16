@@ -4,7 +4,7 @@ This reference documents `config.json` keys, environment variables, Model Contex
 
 ## `config.json` keys
 
-`msoutlook-mcp` creates `config.json` with default values on first run if the file is missing. `ValidateConfig` in `internal/config/config.go` validates the file. Invalid values for known keys raise `ConfigError`, and the loader silently ignores unknown legacy keys.
+`msoutlook-mcp` creates `config.json` with default values on first run if the file is missing. The file contains only `version` and `allow_send`; legacy keys such as `allowed_recipients` and `shared_mailboxes` are silently ignored and have no effect. `ValidateConfig` in `internal/config/config.go` validates the file, and invalid values for known keys raise `ConfigError`.
 
 ### version
 
@@ -22,7 +22,9 @@ const version = config.ConfigVersion
 
 ### allow_send
 
-The [send switch](../learn.md#guardrails) gates [`send_draft`](tools.md#send_draft), [`send_event_invites`](tools.md#send_event_invites), direct [`reply_mail`](tools.md#reply_mail), [`respond_meeting`](tools.md#respond_meeting) responses, and forwarding rules. `Guardrails` reads this value from disk on each check.
+The [send switch](../learn.md#guardrails) gates [`send_draft`](tools.md#send_draft), [`send_event_invites`](tools.md#send_event_invites), direct [`reply_mail`](tools.md#reply_mail) with `send=true`, [`forward_mail`](tools.md#forward_mail) with `send=true`, [`respond_meeting`](tools.md#respond_meeting) when `send_response` is true, and [`cancel_event`](tools.md#cancel_event). `Guardrails` reads this value from disk on each check.
+
+Use [`set_allow_send`](tools.md#set_allow_send) with `enabled` and `confirm=true` to update `allow_send` in `config.json` without editing the file manually; it persists the value and reports the refreshed policy.
 
 ```go
 import "github.com/t128n/msoutlook-mcp/internal/config"

@@ -83,7 +83,7 @@ func TestInitializeAndToolsList(t *testing.T) {
 	listResponses := readResponses(t, buf)
 	listResult := listResponses[0]["result"].(map[string]any)
 	toolsList := listResult["tools"].([]any)
-	if len(toolsList) != 29 {
+	if len(toolsList) != 38 {
 		t.Fatalf("tools=%d", len(toolsList))
 	}
 }

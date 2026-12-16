@@ -21,13 +21,29 @@ func CalendarReadTools(ctx ToolContext) []ToolDefinition {
 				daysAhead := Integer(args, "days_ahead", 7, 0, 365)
 				daysBack := Integer(args, "days_back", 0, 0, 365)
 				limit := Integer(args, "limit", 50, 1, 200)
-				res := api.ListEvents(api.ListEventsOptions{DaysAhead: daysAhead, DaysBack: daysBack, Limit: limit})
+				calendar := OptionalString(args, "calendar")
+				res := api.ListEvents(api.ListEventsOptions{DaysAhead: daysAhead, DaysBack: daysBack, Limit: limit, Calendar: calendar})
 				if !res.OK {
 					return Fail(string(res.Err.Code), res.Err.Message)
 				}
 				return OK(map[string]any{
 					"count":  len(res.Value),
 					"events": res.Value,
+				})
+			},
+		),
+		Tool(
+			"list_calendars",
+			"List calendars with id, name and default flag. Read-only.",
+			SchemaObject(map[string]any{}, nil),
+			func(args map[string]any) ToolResponse {
+				res := api.ListCalendars()
+				if !res.OK {
+					return Fail(string(res.Err.Code), res.Err.Message)
+				}
+				return OK(map[string]any{
+					"count":     len(res.Value),
+					"calendars": res.Value,
 				})
 			},
 		),

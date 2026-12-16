@@ -18,15 +18,16 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 			"Tree of Outlook folders, up to max_depth levels. Read-only.",
 			SchemaObject(map[string]any{
 				"max_depth": NumberProp("maximum exploration depth (default 3, max 6)", map[string]any{"default": 3, "minimum": 1, "maximum": 6}),
-				"mailbox":   StringProp("optional store DisplayName or SMTP address"),
+				"mailbox":   StringProp("optional shared mailbox SMTP address"),
 			}, nil),
 			func(args map[string]any) ToolResponse {
-				_ = Integer(args, "max_depth", 3, 1, 6)
-				res := api.ListFolders(3)
+				maxDepth := Integer(args, "max_depth", 3, 1, 6)
+				mailbox := OptionalString(args, "mailbox")
+				res := api.ListFolders(api.ListFoldersOptions{MaxDepth: maxDepth, Mailbox: mailbox})
 				if !res.OK {
 					return Fail(string(res.Err.Code), res.Err.Message)
 				}
-				return OK(res.Value)
+				return OK(map[string]any{"folders": res.Value})
 			},
 		),
 		Tool(
@@ -39,7 +40,7 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 				"since_iso":   StringProp("only mail received at or after this ISO 8601 time"),
 				"sort":        StringProp("newest (default) or oldest first", map[string]any{"enum": []string{"newest", "oldest"}, "default": "newest"}),
 				"cursor":      StringProp("opaque next_cursor from the previous page"),
-				"mailbox":     StringProp("optional store DisplayName or SMTP address"),
+				"mailbox":     StringProp("optional shared mailbox SMTP address"),
 			}, nil),
 			func(args map[string]any) ToolResponse {
 				folder := OptionalString(args, "folder")
@@ -51,6 +52,10 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 				sinceISO := OptionalString(args, "since_iso")
 				sort := OneOf(args, "sort", listSorts, "newest")
 				cursor := OptionalString(args, "cursor")
+				if !api.ValidateSkipCursor(cursor) {
+					panic(&ToolArgumentError{Message: "cursor must be a non-negative integer"})
+				}
+				mailbox := OptionalString(args, "mailbox")
 				res := api.ListMail(api.ListMailOptions{
 					Folder:     folder,
 					Limit:      limit,
@@ -58,6 +63,7 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 					SinceISO:   sinceISO,
 					Sort:       sort,
 					Cursor:     cursor,
+					Mailbox:    mailbox,
 				})
 				if !res.OK {
 					return Fail(string(res.Err.Code), res.Err.Message)
@@ -123,6 +129,9 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 				folder := OptionalString(args, "folder")
 				limit := Integer(args, "limit", defaultLimit, 1, maxLimit)
 				cursor := OptionalString(args, "cursor")
+				if err := api.ValidateCursorURL(cursor); err != nil {
+					panic(&ToolArgumentError{Message: err.Error()})
+				}
 				res := api.SearchMail(api.SearchMailOptions{Query: query, Folder: folder, Limit: limit, Cursor: cursor})
 				if !res.OK {
 					return Fail(string(res.Err.Code), res.Err.Message)
@@ -150,7 +159,7 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 			}, []string{"entry_id", "index", "dest_dir"}),
 			func(args map[string]any) ToolResponse {
 				entryID := RequireString(args, "entry_id")
-				index := Integer(args, "index", 0, 0, 100)
+				index := RequireInteger(args, "index", 0, 100)
 				destDir := RequireString(args, "dest_dir")
 				res := api.DownloadAttachment(api.DownloadAttachmentOptions{EntryID: entryID, Index: index, DestDir: destDir})
 				if !res.OK {

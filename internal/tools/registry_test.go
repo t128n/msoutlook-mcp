@@ -16,7 +16,7 @@ func newTestRegistry(guardrails *config.Guardrails) *ToolRegistry {
 	})
 }
 
-func TestRegistersAll29Tools(t *testing.T) {
+func TestRegistersAll38Tools(t *testing.T) {
 	registry := newTestRegistry(config.NewGuardrails(config.Config{Version: 1, AllowSend: false}))
 	names := map[string]bool{}
 	for _, entry := range registry.List() {
@@ -26,9 +26,11 @@ func TestRegistersAll29Tools(t *testing.T) {
 		"outlook_login", "outlook_status",
 		"whoami", "list_folders", "list_mail", "read_mail", "search_mail", "download_attachment",
 		"create_draft", "send_draft", "reply_mail", "move_mail", "mark_read", "flag_mail",
-		"health_check", "guardrails_status",
-		"list_events", "read_event", "find_freeslots", "find_freeslots_multi",
+		"delete_mail", "update_draft", "delete_draft", "forward_mail",
+		"health_check", "guardrails_status", "set_allow_send",
+		"list_events", "read_event", "find_freeslots", "find_freeslots_multi", "list_calendars",
 		"create_event_draft", "send_event_invites", "respond_meeting",
+		"update_event", "delete_event", "cancel_event",
 		"list_rules", "create_rule", "toggle_rule", "delete_rule",
 		"search_contacts", "get_contact_details",
 	}
@@ -37,7 +39,7 @@ func TestRegistersAll29Tools(t *testing.T) {
 			t.Fatalf("missing tool %s", name)
 		}
 	}
-	if len(registry.List()) != 29 {
+	if len(registry.List()) != 38 {
 		t.Fatalf("tools=%d", len(registry.List()))
 	}
 }

@@ -57,6 +57,76 @@ type ListEventsOptions struct {
 	DaysAhead int
 	DaysBack  int
 	Limit     int
+	Calendar  string
+}
+
+func mapCalendar(cal map[string]any) map[string]any {
+	name := getString(cal, "name", "Name")
+	if name == "" {
+		name = getString(cal, "displayName", "DisplayName")
+	}
+	return map[string]any{
+		"id":         getString(cal, "id", "Id"),
+		"name":       name,
+		"is_default": coalesceBool(cal, "isDefault", "IsDefault"),
+	}
+}
+
+func fetchCalendars(top int) types.Result[[]any] {
+	pairs := make([]queryPair, 0, 2)
+	if top > 0 {
+		pairs = append(pairs, queryPair{"$top", fmt.Sprintf("%d", top)})
+	}
+	pairs = append(pairs, queryPair{"$select", "id,name,isDefault"})
+	res := GraphRequest("/me/calendars?" + buildQuery(pairs...))
+	if !res.OK {
+		return types.Err[[]any](res.Err)
+	}
+	listRes := expectGraphList(res.Value, "GET /me/calendars")
+	if !listRes.OK {
+		return types.Err[[]any](listRes.Err)
+	}
+	calendars := make([]any, 0, len(listRes.Value))
+	for _, raw := range listRes.Value {
+		cal, _ := raw.(map[string]any)
+		calendars = append(calendars, mapCalendar(cal))
+	}
+	return types.Ok(calendars)
+}
+
+// ListCalendars returns the user's calendars with id, name and is_default.
+func ListCalendars() types.Result[[]any] {
+	return fetchCalendars(0)
+}
+
+func resolveCalendarID(calendar string) (string, *types.McpError) {
+	trimmed := strings.TrimSpace(calendar)
+	if trimmed == "" {
+		return "", nil
+	}
+	listRes := fetchCalendars(100)
+	if !listRes.OK {
+		return "", listRes.Err
+	}
+	nameMatch := ""
+	for _, raw := range listRes.Value {
+		cal, _ := raw.(map[string]any)
+		id := getString(cal, "id")
+		if id == "" {
+			continue
+		}
+		if id == trimmed {
+			return id, nil
+		}
+		name := getString(cal, "name")
+		if nameMatch == "" && strings.EqualFold(strings.TrimSpace(name), trimmed) {
+			nameMatch = id
+		}
+	}
+	if nameMatch != "" {
+		return nameMatch, nil
+	}
+	return "", types.CreateError(types.NotFound, fmt.Sprintf("Calendar %q not found.", trimmed))
 }
 
 func ListEvents(options ListEventsOptions) types.Result[[]any] {
@@ -65,6 +135,10 @@ func ListEvents(options ListEventsOptions) types.Result[[]any] {
 	limit := options.Limit
 	if limit > 200 {
 		limit = 200
+	}
+	calendarID, calendarErr := resolveCalendarID(options.Calendar)
+	if calendarErr != nil {
+		return types.Err[[]any](calendarErr)
 	}
 	now := time.Now()
 	start := jsISOString(now.Add(-time.Duration(back) * 24 * time.Hour))
@@ -75,11 +149,15 @@ func ListEvents(options ListEventsOptions) types.Result[[]any] {
 		queryPair{"$top", fmt.Sprintf("%d", limit)},
 		queryPair{"$select", "id,subject,start,end,location,organizer,isAllDay,responseStatus"},
 	)
-	res := GraphRequest("/me/calendarView?" + query)
+	viewPath := "/me/calendarView"
+	if calendarID != "" {
+		viewPath = "/me/calendars/" + encodeURIComponent(calendarID) + "/calendarView"
+	}
+	res := GraphRequest(viewPath + "?" + query)
 	if !res.OK {
 		return types.Err[[]any](res.Err)
 	}
-	listRes := expectGraphList(res.Value, "GET /me/calendarView")
+	listRes := expectGraphList(res.Value, "GET "+viewPath)
 	if !listRes.OK {
 		return types.Err[[]any](listRes.Err)
 	}
@@ -200,11 +278,16 @@ type RespondMeetingOptions struct {
 }
 
 func RespondMeeting(options RespondMeetingOptions) types.Result[struct{}] {
-	action := "tentativelyAccept"
-	if options.Response == "accept" {
+	var action string
+	switch options.Response {
+	case "accept":
 		action = "accept"
-	} else if options.Response == "decline" {
+	case "decline":
 		action = "decline"
+	case "tentative":
+		action = "tentativelyAccept"
+	default:
+		return types.Err[struct{}](types.CreateError(types.InvalidInput, "response must be one of: accept, decline, tentative."))
 	}
 	sendResponse := true
 	if options.SendResponse != nil {
@@ -217,6 +300,87 @@ func RespondMeeting(options RespondMeetingOptions) types.Result[struct{}] {
 	res := GraphRequest("/me/events/"+encodeURIComponent(options.EntryID)+"/"+action, GraphRequestOptions{
 		Method:  "POST",
 		Body:    body,
+		HasBody: true,
+	})
+	if !res.OK {
+		return types.Err[struct{}](res.Err)
+	}
+	return types.Ok(struct{}{})
+}
+
+type UpdateEventOptions struct {
+	EntryID   string
+	Subject   *string
+	Start     *string
+	End       *string
+	Location  *string
+	Body      *string
+	Attendees *[]string
+}
+
+// UpdateEvent patches only the supplied fields of an existing event.
+func UpdateEvent(options UpdateEventOptions) types.Result[map[string]any] {
+	payload := map[string]any{}
+	if options.Subject != nil {
+		payload["subject"] = *options.Subject
+	}
+	if options.Start != nil {
+		payload["start"] = map[string]any{"dateTime": *options.Start, "timeZone": "UTC"}
+	}
+	if options.End != nil {
+		payload["end"] = map[string]any{"dateTime": *options.End, "timeZone": "UTC"}
+	}
+	if options.Location != nil {
+		payload["location"] = map[string]any{"displayName": *options.Location}
+	}
+	if options.Body != nil {
+		payload["body"] = map[string]any{"contentType": "text", "content": *options.Body}
+	}
+	if options.Attendees != nil {
+		attendees := make([]any, 0, len(*options.Attendees))
+		for _, address := range *options.Attendees {
+			attendees = append(attendees, map[string]any{
+				"emailAddress": map[string]any{"address": address},
+				"type":         "required",
+			})
+		}
+		payload["attendees"] = attendees
+	}
+	if len(payload) == 0 {
+		return types.Err[map[string]any](types.CreateError(types.InvalidInput, "update_event requires at least one field to update."))
+	}
+	res := GraphRequest("/me/events/"+encodeURIComponent(options.EntryID), GraphRequestOptions{
+		Method:  "PATCH",
+		Body:    payload,
+		HasBody: true,
+	})
+	if !res.OK {
+		return types.Err[map[string]any](res.Err)
+	}
+	return types.Ok(map[string]any{"entry_id": options.EntryID})
+}
+
+func DeleteEvent(entryID string) types.Result[struct{}] {
+	res := GraphRequest("/me/events/"+encodeURIComponent(entryID), GraphRequestOptions{Method: "DELETE"})
+	if !res.OK {
+		return types.Err[struct{}](res.Err)
+	}
+	return types.Ok(struct{}{})
+}
+
+type CancelEventOptions struct {
+	EntryID string
+	Comment string
+}
+
+func CancelEvent(options CancelEventOptions) types.Result[struct{}] {
+	payload := map[string]any{}
+	if options.Comment != "" {
+		payload["comment"] = options.Comment
+	}
+	res := GraphRequest("/me/events/"+encodeURIComponent(options.EntryID)+"/cancel", GraphRequestOptions{
+		Method:  "POST",
+		Body:    payload,
 		HasBody: true,
 	})
 	if !res.OK {
@@ -271,7 +435,7 @@ func FindFreeslots(options FindFreeslotsOptions) types.Result[[]any] {
 	}
 	res := GraphRequest("/me/findMeetingTimes", GraphRequestOptions{Method: "POST", Body: payload, HasBody: true})
 	if !res.OK {
-		return types.Ok([]any{})
+		return types.Err[[]any](res.Err)
 	}
 	resMap, _ := res.Value.(map[string]any)
 	suggestions := asArray(resMap["meetingTimeSuggestions"])

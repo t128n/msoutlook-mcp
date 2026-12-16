@@ -59,7 +59,7 @@ func TestListMailQueryMappingAndPagination(t *testing.T) {
 	var captured *http.Request
 	http.DefaultTransport = roundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		captured = req
-		body := `{"value":[{"id":"m1","subject":"Hi","from":{"emailAddress":{"name":"Alice","address":"a@x.com"}},"toRecipients":[{"emailAddress":{"name":"Bob","address":"b@x.com"}}],"ccRecipients":[],"receivedDateTime":"2026-12-16T10:00:00Z","hasAttachments":true,"isRead":false,"importance":"High","conversationId":"c1"}]}`
+		body := `{"value":[{"id":"m1","subject":"Hi","from":{"emailAddress":{"name":"Alice","address":"a@x.com"}},"toRecipients":[{"emailAddress":{"name":"Bob","address":"b@x.com"}}],"ccRecipients":[],"receivedDateTime":"2026-12-16T10:00:00Z","hasAttachments":true,"isRead":false,"importance":"High","conversationId":"c1","flag":{"flagStatus":"flagged"}},{"id":"m2"}]}`
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(bytes.NewBufferString(body)), Request: req}, nil
 	})
 	t.Cleanup(func() { http.DefaultTransport = oldTransport })
@@ -71,7 +71,7 @@ func TestListMailQueryMappingAndPagination(t *testing.T) {
 		t.Fatalf("request=%v", captured)
 	}
 	query := captured.URL.RawQuery
-	for _, expected := range []string{"%24top=1", "%24orderby=receivedDateTime+asc", "%24filter=isRead+eq+false+and+receivedDateTime+ge+2026-12-01T00%3A00%3A00Z"} {
+	for _, expected := range []string{"%24top=2", "%24orderby=receivedDateTime+asc", "%24filter=isRead+eq+false+and+receivedDateTime+ge+2026-12-01T00%3A00%3A00Z", "flag"} {
 		if !strings.Contains(query, expected) {
 			t.Fatalf("query %q missing %q", query, expected)
 		}
@@ -80,8 +80,11 @@ func TestListMailQueryMappingAndPagination(t *testing.T) {
 		t.Fatalf("next_cursor=%v", res.Value["next_cursor"])
 	}
 	items := res.Value["items"].([]any)
+	if len(items) != 1 {
+		t.Fatalf("items=%v", items)
+	}
 	first := items[0].(map[string]any)
-	if first["entry_id"] != "m1" || first["sender_name"] != "Alice" || first["sender_address"] != "a@x.com" || first["has_attachments"] != true || first["is_read"] != false || first["importance"] != "high" || first["conversation_id"] != "c1" {
+	if first["entry_id"] != "m1" || first["sender_name"] != "Alice" || first["sender_address"] != "a@x.com" || first["has_attachments"] != true || first["is_read"] != false || first["importance"] != "high" || first["conversation_id"] != "c1" || first["flag_status"] != "flagged" {
 		t.Fatalf("first=%+v", first)
 	}
 	to := first["to"].([]string)

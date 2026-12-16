@@ -72,19 +72,24 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 			"Respond to a meeting invitation (accept, decline, tentative). Requires confirm=true.",
 			SchemaObject(map[string]any{
 				"entry_id":      StringProp("event ID"),
-				"response":      StringProp("response: 'accept', 'decline', or 'tentative'"),
+				"response":      StringProp("response: 'accept', 'decline', or 'tentative'", map[string]any{"enum": []string{"accept", "decline", "tentative"}}),
 				"send_response": BooleanProp("send response email to organizer", map[string]any{"default": true}),
 				"comment":       StringProp("optional comment to include in response"),
 				"confirm":       BooleanProp("must be true to respond", map[string]any{"default": false}),
 			}, []string{"entry_id", "response"}),
 			func(args map[string]any) ToolResponse {
 				entryID := RequireString(args, "entry_id")
-				response := RequireString(args, "response")
+				response := RequireOneOf(args, "response", []string{"accept", "decline", "tentative"})
 				sendResponse := Boolean(args, "send_response", true)
 				comment := OptionalString(args, "comment")
 				confirmed := Boolean(args, "confirm", false)
 				if !confirmed {
 					return confirmRequired("respond_meeting")
+				}
+				if sendResponse {
+					if blocked := sendAllowed(ctx.Guardrails); blocked != nil {
+						return *blocked
+					}
 				}
 				res := api.RespondMeeting(api.RespondMeetingOptions{
 					EntryID:      entryID,
@@ -96,6 +101,105 @@ func CalendarWriteTools(ctx ToolContext) []ToolDefinition {
 					return Fail(string(res.Err.Code), res.Err.Message)
 				}
 				return OK(map[string]any{"ok": true, "entry_id": entryID, "response": response})
+			},
+		),
+		Tool(
+			"update_event",
+			"Update fields of an existing calendar event. Requires confirm=true.",
+			SchemaObject(map[string]any{
+				"entry_id":  StringProp("event ID"),
+				"subject":   StringProp("event subject"),
+				"start":     StringProp("start time in ISO 8601 format"),
+				"end":       StringProp("end time in ISO 8601 format"),
+				"location":  StringProp("event location"),
+				"body":      StringProp("event body/description"),
+				"attendees": StringProp("comma-separated attendee emails"),
+				"confirm":   BooleanProp("must be true to update the event", map[string]any{"default": false}),
+			}, []string{"entry_id"}),
+			func(args map[string]any) ToolResponse {
+				entryID := RequireString(args, "entry_id")
+				options := api.UpdateEventOptions{EntryID: entryID}
+				if argProvided(args, "subject") {
+					v := OptionalString(args, "subject")
+					options.Subject = &v
+				}
+				if argProvided(args, "start") {
+					v := OptionalString(args, "start")
+					options.Start = &v
+				}
+				if argProvided(args, "end") {
+					v := OptionalString(args, "end")
+					options.End = &v
+				}
+				if argProvided(args, "location") {
+					v := OptionalString(args, "location")
+					options.Location = &v
+				}
+				if argProvided(args, "body") {
+					v := OptionalString(args, "body")
+					options.Body = &v
+				}
+				if argProvided(args, "attendees") {
+					v := splitCommaSemicolon(OptionalString(args, "attendees"))
+					options.Attendees = &v
+				}
+				if options.Subject == nil && options.Start == nil && options.End == nil && options.Location == nil && options.Body == nil && options.Attendees == nil {
+					panic(&ToolArgumentError{Message: "update_event requires at least one of: subject, start, end, location, body, attendees"})
+				}
+				confirmed := Boolean(args, "confirm", false)
+				if !confirmed {
+					return confirmRequired("update_event")
+				}
+				res := api.UpdateEvent(options)
+				if !res.OK {
+					return Fail(string(res.Err.Code), res.Err.Message)
+				}
+				return OK(map[string]any{"ok": true, "entry_id": entryID, "updated": true})
+			},
+		),
+		Tool(
+			"delete_event",
+			"Delete a calendar event. Requires confirm=true.",
+			SchemaObject(map[string]any{
+				"entry_id": StringProp("event ID"),
+				"confirm":  BooleanProp("must be true to delete the event", map[string]any{"default": false}),
+			}, []string{"entry_id"}),
+			func(args map[string]any) ToolResponse {
+				entryID := RequireString(args, "entry_id")
+				confirmed := Boolean(args, "confirm", false)
+				if !confirmed {
+					return confirmRequired("delete_event")
+				}
+				res := api.DeleteEvent(entryID)
+				if !res.OK {
+					return Fail(string(res.Err.Code), res.Err.Message)
+				}
+				return OK(map[string]any{"ok": true, "entry_id": entryID, "deleted": true})
+			},
+		),
+		Tool(
+			"cancel_event",
+			"Cancel a calendar event and notify attendees. Requires confirm=true and allow-send.",
+			SchemaObject(map[string]any{
+				"entry_id": StringProp("event ID"),
+				"comment":  StringProp("optional cancellation comment"),
+				"confirm":  BooleanProp("must be true to cancel the event", map[string]any{"default": false}),
+			}, []string{"entry_id"}),
+			func(args map[string]any) ToolResponse {
+				entryID := RequireString(args, "entry_id")
+				comment := OptionalString(args, "comment")
+				confirmed := Boolean(args, "confirm", false)
+				if !confirmed {
+					return confirmRequired("cancel_event")
+				}
+				if blocked := sendAllowed(ctx.Guardrails); blocked != nil {
+					return *blocked
+				}
+				res := api.CancelEvent(api.CancelEventOptions{EntryID: entryID, Comment: comment})
+				if !res.OK {
+					return Fail(string(res.Err.Code), res.Err.Message)
+				}
+				return OK(map[string]any{"ok": true, "entry_id": entryID, "cancelled": true})
 			},
 		),
 	}

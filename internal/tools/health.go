@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -8,6 +9,14 @@ import (
 	"github.com/t128n/msoutlook-mcp/internal/auth"
 	"github.com/t128n/msoutlook-mcp/internal/config"
 )
+
+func configErrorResponse(err error) ToolResponse {
+	var configErr *config.ConfigError
+	if errors.As(err, &configErr) && configErr.Hint != "" {
+		return Fail("CONFIG_ERROR", err.Error(), map[string]any{"hint": configErr.Hint})
+	}
+	return Fail("CONFIG_ERROR", err.Error())
+}
 
 func HealthTools(ctx ToolContext) []ToolDefinition {
 	return []ToolDefinition{
@@ -71,6 +80,47 @@ func HealthTools(ctx ToolContext) []ToolDefinition {
 					panic(err)
 				}
 				return OK(map[string]any{
+					"allow_send_direct": status.AllowSendDirect,
+					"policy":            status.Policy,
+				})
+			},
+		),
+		Tool(
+			"set_allow_send",
+			"Enable or disable the allow_send guardrail in config.json. Requires confirm=true.",
+			SchemaObject(map[string]any{
+				"enabled": BooleanProp("new allow_send value"),
+				"confirm": BooleanProp("must be true to change the guardrail", map[string]any{"default": false}),
+			}, []string{"enabled"}),
+			func(args map[string]any) ToolResponse {
+				rawEnabled, exists := args["enabled"]
+				if !exists || rawEnabled == nil {
+					panic(&ToolArgumentError{Message: "enabled is required and must be true or false"})
+				}
+				enabled := Boolean(args, "enabled", false)
+				confirmed := Boolean(args, "confirm", false)
+				if !confirmed {
+					return confirmRequired("set_allow_send")
+				}
+				cfg, err := config.LoadConfig(ctx.Paths)
+				if err != nil {
+					return configErrorResponse(err)
+				}
+				cfg.AllowSend = enabled
+				if err := config.SaveConfig(ctx.Paths, cfg); err != nil {
+					return configErrorResponse(err)
+				}
+				guardrails := ctx.Guardrails
+				if guardrails == nil {
+					guardrails = config.NewGuardrails(cfg)
+				}
+				guardrails.SetAllowSend(enabled)
+				status, err := guardrails.Status()
+				if err != nil {
+					return configErrorResponse(err)
+				}
+				return OK(map[string]any{
+					"ok":                true,
 					"allow_send_direct": status.AllowSendDirect,
 					"policy":            status.Policy,
 				})
