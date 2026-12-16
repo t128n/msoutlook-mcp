@@ -21,8 +21,8 @@ func MailReadTools(ctx ToolContext) []ToolDefinition {
 				"mailbox":   StringProp("optional store DisplayName or SMTP address"),
 			}, nil),
 			func(args map[string]any) ToolResponse {
-				_ = Integer(args, "max_depth", 3, 1, 6)
-				res := api.ListFolders(3)
+				maxDepth := Integer(args, "max_depth", 3, 1, 6)
+				res := api.ListFolders(maxDepth)
 				if !res.OK {
 					return Fail(string(res.Err.Code), res.Err.Message)
 				}

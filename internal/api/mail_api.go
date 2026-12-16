@@ -133,25 +133,120 @@ func copyKey(out map[string]any, outKey string, src map[string]any, srcKey strin
 	}
 }
 
+const (
+	folderDefaultDepth = 3
+	folderMaxDepth     = 6
+	folderPageSize     = 100
+	folderMaxPages     = 100
+	folderSelect       = "$select=id,displayName,parentFolderId,unreadItemCount,totalItemCount"
+)
+
+func folderChildrenEndpoint(parentID string) string {
+	if parentID == "" {
+		return fmt.Sprintf("/me/mailFolders?$top=%d&%s", folderPageSize, folderSelect)
+	}
+	return fmt.Sprintf("/me/mailFolders/%s/childFolders?$top=%d&%s", encodeURIComponent(parentID), folderPageSize, folderSelect)
+}
+
+// fetchFolderItems fetches every page of a folder collection, following
+// @odata.nextLink when the API paginates.
+func fetchFolderItems(endpoint string) types.Result[[]any] {
+	items := make([]any, 0)
+	next := endpoint
+	seen := map[string]bool{}
+	for page := 0; page < folderMaxPages && next != ""; page++ {
+		if seen[next] {
+			break
+		}
+		seen[next] = true
+		contextPath := next
+		if idx := strings.IndexByte(contextPath, '?'); idx >= 0 {
+			contextPath = contextPath[:idx]
+		}
+		res := GraphRequest(next)
+		if !res.OK {
+			return types.Err[[]any](res.Err)
+		}
+		listRes := expectGraphList(res.Value, "GET "+contextPath)
+		if !listRes.OK {
+			return types.Err[[]any](listRes.Err)
+		}
+		items = append(items, listRes.Value...)
+		m, _ := res.Value.(map[string]any)
+		next = getString(m, "@odata.nextLink", "@OData.NextLink")
+	}
+	return types.Ok(items)
+}
+
+// mapFolder converts a Graph or Exchange REST mailFolder into the flat folder
+// item returned by list_folders. Both lowerCamelCase (Graph) and PascalCase
+// (Outlook REST v2) field names are supported.
+func mapFolder(f map[string]any, fallbackParentID string) (item map[string]any, id string, parentID string) {
+	item = map[string]any{}
+	id = getString(f, "id", "Id")
+	name := getString(f, "displayName", "DisplayName")
+	parentID = getString(f, "parentFolderId", "ParentFolderId")
+	if parentID == "" {
+		parentID = fallbackParentID
+	}
+	if id != "" {
+		item["id"] = id
+	}
+	if name != "" {
+		item["name"] = name
+	}
+	if v := coalesceNumber(f, "unreadItemCount", "UnreadItemCount"); v != nil {
+		item["unread_count"] = v
+	}
+	if v := coalesceNumber(f, "totalItemCount", "TotalItemCount"); v != nil {
+		item["total_count"] = v
+	}
+	if parentID != "" {
+		item["parent_id"] = parentID
+	}
+	return item, id, parentID
+}
+
+// ListFolders returns the mailbox folders as a flat, depth-first list including
+// child folders up to maxDepth levels (default 3, clamped to 6). Each item has
+// id, name, parent_id, unread_count, and total_count.
 func ListFolders(maxDepth ...int) types.Result[[]any] {
-	res := GraphRequest("/me/mailFolders?$top=100&$select=id,displayName,parentFolderId,unreadItemCount,totalItemCount")
-	if !res.OK {
-		return types.Err[[]any](res.Err)
+	depth := folderDefaultDepth
+	if len(maxDepth) > 0 && maxDepth[0] > 0 {
+		depth = maxDepth[0]
 	}
-	listRes := expectGraphList(res.Value, "GET /me/mailFolders")
-	if !listRes.OK {
-		return types.Err[[]any](listRes.Err)
+	if depth > folderMaxDepth {
+		depth = folderMaxDepth
 	}
-	folders := make([]any, 0, len(listRes.Value))
-	for _, raw := range listRes.Value {
-		f, _ := raw.(map[string]any)
-		item := map[string]any{}
-		copyKey(item, "id", f, "id")
-		copyKey(item, "name", f, "displayName")
-		copyKey(item, "unread_count", f, "unreadItemCount")
-		copyKey(item, "total_count", f, "totalItemCount")
-		copyKey(item, "parent_id", f, "parentFolderId")
-		folders = append(folders, item)
+
+	folders := make([]any, 0, 32)
+	seen := map[string]bool{}
+	var walk func(endpoint string, level int, fallbackParentID string) *types.McpError
+	walk = func(endpoint string, level int, fallbackParentID string) *types.McpError {
+		res := fetchFolderItems(endpoint)
+		if !res.OK {
+			return res.Err
+		}
+		for _, raw := range res.Value {
+			f, _ := raw.(map[string]any)
+			item, id, _ := mapFolder(f, fallbackParentID)
+			if id != "" {
+				if seen[id] {
+					continue
+				}
+				seen[id] = true
+			}
+			folders = append(folders, item)
+			if id != "" && level < depth {
+				if err := walk(folderChildrenEndpoint(id), level+1, id); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	if err := walk(folderChildrenEndpoint(""), 1, ""); err != nil {
+		return types.Err[[]any](err)
 	}
 	return types.Ok(folders)
 }
