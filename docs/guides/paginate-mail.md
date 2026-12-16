@@ -35,35 +35,45 @@ Stop when `truncated` is `false` and `next_cursor` is omitted. The same pattern 
 
 ## Complete example
 
-```ts
-import { createTools } from '../../src/tools/index.js';
-import { Guardrails } from '../../src/config/guardrails.js';
-import { DEFAULT_CONFIG } from '../../src/config/config.js';
-import { appPaths } from '../../src/config/paths.js';
+```go
+import (
+	"time"
 
-async function fetchAllInboxPages() {
-  const registry = createTools({
-    guardrails: new Guardrails(DEFAULT_CONFIG),
-    paths: appPaths(),
-    version: '0.3.1',
-    now: () => new Date(),
-  });
+	"github.com/t128n/msoutlook-mcp/internal/config"
+	"github.com/t128n/msoutlook-mcp/internal/tools"
+)
 
-  let cursor: string | undefined;
-  const pages: unknown[] = [];
+func fetchAllInboxPages() []any {
+	registry := tools.CreateTools(tools.ToolContext{
+		Guardrails: config.NewGuardrails(config.DefaultConfig),
+		Paths:      config.DefaultPaths(),
+		Version:    "0.3.1",
+		Now:        time.Now,
+	})
 
-  do {
-    const res = await registry.call('list_mail', {
-      folder: 'inbox',
-      limit: 20,
-      ...(cursor ? { cursor } : {}),
-    });
-    if (res.isError) break;
-    const data = res.data as { items?: unknown[]; truncated?: boolean; next_cursor?: string };
-    pages.push(...(data.items ?? []));
-    cursor = data.truncated ? data.next_cursor : undefined;
-  } while (cursor);
-
-  return pages;
+	var cursor string
+	pages := make([]any, 0)
+	for {
+		args := map[string]any{"folder": "inbox", "limit": 20}
+		if cursor != "" {
+			args["cursor"] = cursor
+		}
+		res := registry.Call("list_mail", args)
+		if res.IsError {
+			break
+		}
+		data, _ := res.Data.(map[string]any)
+		items, _ := data["items"].([]any)
+		pages = append(pages, items...)
+		truncated, _ := data["truncated"].(bool)
+		if !truncated {
+			break
+		}
+		cursor, _ = data["next_cursor"].(string)
+		if cursor == "" {
+			break
+		}
+	}
+	return pages
 }
 ```

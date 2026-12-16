@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the release archives. Run by .github/workflows/release.yml on a tag,
+# Build the Go release archives. Run by .github/workflows/release.yml on a tag,
 # and locally to inspect the assets before tagging.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,17 +10,22 @@ STAGE="dist/release-stage"
 rm -rf "$OUT" "$STAGE"
 mkdir -p "$OUT" "$STAGE/windows" "$STAGE/darwin-arm64" "$STAGE/darwin-x64" "$STAGE/linux-x64"
 
-echo "Building windows-x64"
-bun build --compile --target=bun-windows-x64 --outfile "$STAGE/windows/msoutlook-mcp.exe" src/main.ts
+build_target() {
+  local goos="$1"
+  local goarch="$2"
+  local dir="$3"
+  local ext="$4"
+  echo "Building ${goos}/${goarch}"
+  CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags="-s -w" \
+    -o "$dir/msoutlook-mcp${ext}" ./cmd/msoutlook-mcp
+  CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags="-s -w" \
+    -o "$dir/msoutlook${ext}" ./cmd/msoutlook
+}
 
-echo "Building darwin-arm64"
-bun build --compile --target=bun-darwin-arm64 --outfile "$STAGE/darwin-arm64/msoutlook-mcp" src/main.ts
-
-echo "Building darwin-x64"
-bun build --compile --target=bun-darwin-x64 --outfile "$STAGE/darwin-x64/msoutlook-mcp" src/main.ts
-
-echo "Building linux-x64"
-bun build --compile --target=bun-linux-x64 --outfile "$STAGE/linux-x64/msoutlook-mcp" src/main.ts
+build_target windows amd64 "$STAGE/windows" ".exe"
+build_target darwin arm64 "$STAGE/darwin-arm64" ""
+build_target darwin amd64 "$STAGE/darwin-x64" ""
+build_target linux amd64 "$STAGE/linux-x64" ""
 
 for dir in "$STAGE"/*; do
   cp README.md LICENSE NOTICE "$dir/"

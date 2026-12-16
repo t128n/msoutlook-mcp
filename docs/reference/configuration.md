@@ -4,15 +4,16 @@ This reference documents `config.json` keys, environment variables, Model Contex
 
 ## `config.json` keys
 
-`msoutlook-mcp` creates `config.json` with default values on first run if the file is missing. `validateConfig` in `src/config/config.ts` validates the file. Invalid values for known keys raise `ConfigError`, and the loader silently ignores unknown legacy keys.
+`msoutlook-mcp` creates `config.json` with default values on first run if the file is missing. `ValidateConfig` in `internal/config/config.go` validates the file. Invalid values for known keys raise `ConfigError`, and the loader silently ignores unknown legacy keys.
 
 ### version
 
 The `version` key sets the configuration schema version and must be `1`.
 
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const version: AppConfig['version'] = 1;
+```go
+import "github.com/t128n/msoutlook-mcp/internal/config"
+
+const version = config.ConfigVersion
 ```
 
 - **Default**: `1`
@@ -23,9 +24,10 @@ const version: AppConfig['version'] = 1;
 
 The [send switch](../learn.md#guardrails) gates [`send_draft`](tools.md#send_draft), [`send_event_invites`](tools.md#send_event_invites), direct [`reply_mail`](tools.md#reply_mail), [`respond_meeting`](tools.md#respond_meeting) responses, and forwarding rules. `Guardrails` reads this value from disk on each check.
 
-```ts
-import type { AppConfig } from '../../src/config/config.js';
-const allowSend: AppConfig['allow_send'] = false;
+```go
+import "github.com/t128n/msoutlook-mcp/internal/config"
+
+var allowSend = config.DefaultConfig.AllowSend
 ```
 
 - **Default**: `false`
@@ -40,9 +42,17 @@ Environment variables override runtime behavior, paths, browser selection, and l
 
 `OUTLOOK_EVENTS` enables SEP-3415 (`io.modelcontextprotocol/events`) on the [MCP server](../learn.md#tools-and-modes) when set to `1`, `true`, `yes`, or `on` (case-insensitive).
 
-```ts
-import { parseEventsEnabled } from '../../src/events/config.js';
-const enabled: boolean = parseEventsEnabled(process.env.OUTLOOK_EVENTS);
+```go
+import (
+	"os"
+
+	"github.com/t128n/msoutlook-mcp/internal/events"
+)
+
+func eventsEnabledExample() {
+	enabled := events.ParseEventsEnabled(os.Getenv("OUTLOOK_EVENTS"))
+	_ = enabled
+}
 ```
 
 - **Default**: disabled (`"0"`)
@@ -52,9 +62,10 @@ const enabled: boolean = parseEventsEnabled(process.env.OUTLOOK_EVENTS);
 
 `OUTLOOK_EVENTS_INTERVAL_MS` sets the polling interval in milliseconds for [MCP events](../learn.md#mcp-events), clamped between `10000` (10 seconds) and `900000` (15 minutes).
 
-```ts
-import { clampEventsIntervalMs } from '../../src/events/config.js';
-const intervalMs: number = clampEventsIntervalMs(Number(process.env.OUTLOOK_EVENTS_INTERVAL_MS));
+```go
+import "github.com/t128n/msoutlook-mcp/internal/events"
+
+var intervalMs = events.ClampEventsIntervalMs(30000, true)
 ```
 
 - **Default**: `30000`
@@ -62,11 +73,12 @@ const intervalMs: number = clampEventsIntervalMs(Number(process.env.OUTLOOK_EVEN
 
 ### OUTLOOK_BROWSER
 
-`OUTLOOK_BROWSER` selects the Playwright browser channel for [`outlook_login`](tools.md#outlook_login) and headless [token](../learn.md#session-and-tokens) refresh: `"chrome"`, `"msedge"`, or `"firefox"`.
+`OUTLOOK_BROWSER` selects the preferred browser channel for [`outlook_login`](tools.md#outlook_login) and headless [token](../learn.md#session-and-tokens) refresh: `"chrome"`, `"msedge"`, or `"firefox"`. Browser launches try pre-installed Chromium-compatible browsers (the selected channel first, then other installed Chrome, Edge, or Chromium binaries) in headless mode when possible before falling back to a cached or downloaded Playwright browser. Firefox requests use the Firefox profile with a Chromium-compatible fallback browser.
 
-```ts
-import { getBrowserChoice, type BrowserChoice } from '../../src/browser/context.js';
-const browser: BrowserChoice = getBrowserChoice();
+```go
+import "github.com/t128n/msoutlook-mcp/internal/browser"
+
+var browserChoice = browser.GetBrowserChoice()
 ```
 
 - **Default**: `"msedge"` on Windows, `"chrome"` on macOS and Linux
@@ -76,9 +88,10 @@ const browser: BrowserChoice = getBrowserChoice();
 
 `MSOUTLOOK_MCP_HOME` overrides both the configuration directory and the state directory with a single directory path.
 
-```ts
-import { appPaths, type AppPaths } from '../../src/config/paths.js';
-const paths: AppPaths = appPaths(process.env);
+```go
+import "github.com/t128n/msoutlook-mcp/internal/config"
+
+var paths = config.DefaultPaths()
 ```
 
 - **Default**: unset (uses `%LOCALAPPDATA%\msoutlook-mcp` on Windows, or XDG Base Directory config and state directories elsewhere)
@@ -88,9 +101,12 @@ const paths: AppPaths = appPaths(process.env);
 
 `LOG_LEVEL` sets stderr logger verbosity at process startup: `"error"`, `"warn"`, `"info"`, or `"debug"`.
 
-```ts
-import { setLogLevel } from '../../src/utils/logger.js';
-setLogLevel('info');
+```go
+import "github.com/t128n/msoutlook-mcp/internal/utils"
+
+func logLevelExample() {
+	utils.SetLogLevel(utils.LevelInfo)
+}
 ```
 
 - **Default**: `"info"`
@@ -120,10 +136,11 @@ setLogLevel('info');
 
 The server emits `outlook.mail.new` under SEP-3415 when new mail arrives in a monitored folder (`delivery: ["poll", "push"]`).
 
-```ts
-import { MAIL_NEW_EVENT, EVENT_TYPES } from '../../src/events/event-types.js';
-const eventName: string = MAIL_NEW_EVENT;
-const descriptor = EVENT_TYPES.find((e) => e.name === MAIL_NEW_EVENT);
+```go
+import "github.com/t128n/msoutlook-mcp/internal/events"
+
+var eventName = events.MailNewEvent
+var descriptor = events.EventTypes[0]
 ```
 
 - **Arguments**: `{ folder?: string }` (defaults to `"inbox"`)

@@ -1,7 +1,7 @@
 msoutlook-mcp
 Copyright (c) 2026 t128n
 
-This project is a TypeScript port of outlook-com-mcp, which is licensed under the MIT License.
+This project is a Go port of outlook-com-mcp, which is licensed under the MIT License.
 
 outlook-com-mcp
 Copyright (c) 2026 Astral0

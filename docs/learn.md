@@ -11,7 +11,7 @@ Automating Microsoft Outlook usually hits one of two walls. Registering an Azure
 <details>
 <summary>Aside: supported Outlook accounts and platforms</summary>
 
-`msoutlook-mcp` works with Microsoft 365 work or school accounts and personal Outlook.com accounts on Node.js 20+. It launches Google Chrome on macOS and Linux, or Microsoft Edge on Windows, unless [`OUTLOOK_BROWSER`](reference/configuration.md#outlook_browser) overrides the choice.
+`msoutlook-mcp` works with Microsoft 365 work or school accounts and personal Outlook.com accounts on Go 1.24+. It prefers Google Chrome on macOS and Linux, or Microsoft Edge on Windows, unless [`OUTLOOK_BROWSER`](reference/configuration.md#outlook_browser) overrides the choice. When the preferred browser is unavailable, it tries other pre-installed Chrome, Edge, or Chromium browsers—including headless launches—before using a cached or downloaded Playwright browser.
 
 </details>
 
@@ -25,13 +25,15 @@ A **session** solves this by persisting your browser cookies and Microsoft Authe
 
 The following example checks session state and reads the Outlook and Graph tokens:
 
-```ts
-import { extractGraphToken, extractOutlookServiceToken } from '../src/auth/token-extractor.js';
-import { hasSessionState } from '../src/auth/session-store.js';
+```go
+import "github.com/t128n/msoutlook-mcp/internal/auth"
 
-const ready = hasSessionState();
-const outlook = extractOutlookServiceToken();
-const graph = extractGraphToken();
+func sessionExample() {
+	ready := auth.HasSessionState()
+	outlook := auth.ExtractOutlookServiceToken(nil)
+	graph := auth.ExtractGraphToken(nil)
+	_, _, _ = ready, outlook, graph
+}
 ```
 
 <details>
@@ -54,19 +56,25 @@ Assistants speak Model Context Protocol (MCP) over stdio, while shell scripts an
 
 The following example initializes the shared tool registry and lists its tool names:
 
-```ts
-import { createTools } from '../src/tools/index.js';
-import { Guardrails } from '../src/config/guardrails.js';
-import { appPaths } from '../src/config/paths.js';
+```go
+import (
+	"time"
 
-const paths = appPaths();
-const registry = createTools({
-  guardrails: Guardrails.fromPaths(paths),
-  paths,
-  version: '0.3.1',
-  now: () => new Date(),
-});
-const names = registry.list().map((entry) => entry.name);
+	"github.com/t128n/msoutlook-mcp/internal/config"
+	"github.com/t128n/msoutlook-mcp/internal/tools"
+)
+
+func registryExample() {
+	paths := config.DefaultPaths()
+	registry := tools.CreateTools(tools.ToolContext{
+		Guardrails: config.GuardrailsFromPaths(paths),
+		Paths:      paths,
+		Version:    "0.3.1",
+		Now:        time.Now,
+	})
+	names := registry.List()
+	_ = names
+}
 ```
 
 See [Guardrails](#guardrails) for how the registry enforces write safety across both modes.
@@ -83,15 +91,14 @@ A **guardrail** enforces safety in code before any outgoing or destructive actio
 
 The following example creates a `Guardrails` instance with sending disabled:
 
-```ts
-import { Guardrails } from '../src/config/guardrails.js';
-import { DEFAULT_CONFIG } from '../src/config/config.js';
+```go
+import "github.com/t128n/msoutlook-mcp/internal/config"
 
-const guardrails = new Guardrails({
-  ...DEFAULT_CONFIG,
-  allow_send: false,
-});
-const canSend = guardrails.canSend();
+func guardrailsExample() {
+	guardrails := config.NewGuardrails(config.Config{Version: 1, AllowSend: false})
+	check, _ := guardrails.CanSend()
+	_ = check
+}
 ```
 
 <details>
@@ -111,19 +118,24 @@ Mailboxes hold thousands of messages. Returning every message in one response ex
 
 The following example registers [`list_mail`](reference/tools.md#list_mail) on a tool registry:
 
-```ts
-import { createTools } from '../src/tools/index.js';
-import { Guardrails } from '../src/config/guardrails.js';
-import { DEFAULT_CONFIG } from '../src/config/config.js';
-import { appPaths } from '../src/config/paths.js';
+```go
+import (
+	"time"
 
-const registry = createTools({
-  guardrails: new Guardrails(DEFAULT_CONFIG),
-  paths: appPaths(),
-  version: '0.3.1',
-  now: () => new Date(),
-});
-const hasListMail = registry.has('list_mail');
+	"github.com/t128n/msoutlook-mcp/internal/config"
+	"github.com/t128n/msoutlook-mcp/internal/tools"
+)
+
+func paginationExample() {
+	registry := tools.CreateTools(tools.ToolContext{
+		Guardrails: config.NewGuardrails(config.DefaultConfig),
+		Paths:      config.DefaultPaths(),
+		Version:    "0.3.1",
+		Now:        time.Now,
+	})
+	hasListMail := registry.Has("list_mail")
+	_ = hasListMail
+}
 ```
 
 See the [Paginate mail guide](guides/paginate-mail.md) for the step-by-step paging loop.
@@ -136,13 +148,16 @@ An **MCP event** moves that work into the server under SEP-3415 (`io.modelcontex
 
 The following example parses an event configuration from environment variables:
 
-```ts
-import { resolveEventsConfig } from '../src/events/config.js';
+```go
+import "github.com/t128n/msoutlook-mcp/internal/events"
 
-const eventsConfig = resolveEventsConfig({
-  OUTLOOK_EVENTS: '1',
-  OUTLOOK_EVENTS_INTERVAL_MS: '30000',
-});
+func eventsExample() {
+	eventsConfig := events.ResolveEventsConfig(map[string]string{
+		"OUTLOOK_EVENTS":             "1",
+		"OUTLOOK_EVENTS_INTERVAL_MS": "30000",
+	})
+	_ = eventsConfig
+}
 ```
 
 <details>

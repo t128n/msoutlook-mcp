@@ -14,9 +14,9 @@ git push origin v0.1.0
 
 `.github/workflows/release.yml` then:
 
-1. installs Bun 1.4.4,
-2. runs `bun test` and `bunx tsc --noEmit`,
-3. runs `scripts/package-release.sh`,
+1. installs the Go toolchain from `go.mod`,
+2. runs `go test ./...`, `go vet ./...`, and `go run ./cmd/docs-check`,
+3. runs `scripts/package-release.sh` to cross-compile the Go binaries and package assets,
 4. creates or updates the GitHub release named after the tag and uploads every asset.
 
 If `docs/release-notes/<version>.md` exists it is used as the body; otherwise
@@ -50,7 +50,7 @@ A version is the tag without its leading `v`.
 
 ```sh
 bash scripts/package-release.sh
-./dist/release-stage/darwin-arm64/msoutlook-mcp version   # adjust to the host
+./dist/release-stage/darwin-arm64/msoutlook --help   # adjust to the host
 ```
 
 The script builds all four targets, writes the archives and `SHA256SUMS` to

@@ -1,19 +1,24 @@
 # Errors reference
 
-This reference documents every diagnostic `ErrorCode` defined in [`src/diagnostics/catalog.ts`](../../src/diagnostics/catalog.ts) and [`src/types/errors.ts`](../../src/types/errors.ts).
+This reference documents every diagnostic `ErrorCode` defined in [`internal/diagnostics/catalog.go`](../../internal/diagnostics/catalog.go) and [`internal/types/errors.go`](../../internal/types/errors.go).
 
-Before any diagnostic payload leaves the process, [`redactString` and `redactValue`](../../src/diagnostics/redact.ts) replace sensitive values with `[REDACTED]`. Redacted items include `Bearer` tokens, JSON Web Tokens (JWTs) starting with `eyJ...`, `Cookie` and `Set-Cookie` headers, email addresses, and fields such as `subject`, `body`, `recipients`, `tenantId`, and `userId`.
+Before any diagnostic payload leaves the process, [`RedactString` and `RedactValue`](../../internal/diagnostics/redact.go) replace sensitive values with `[REDACTED]`. Redacted items include `Bearer` tokens, JSON Web Tokens (JWTs) starting with `eyJ...`, `Cookie` and `Set-Cookie` headers, email addresses, and fields such as `subject`, `body`, `recipients`, `tenantId`, and `userId`.
 
 The example below looks up metadata and builds a diagnostic payload for `ErrorCode.API_ERROR`:
 
-```ts
-import { createDiagnostic, getDiagnosticMetadata } from '../../src/diagnostics/catalog.js';
-import { ErrorCode } from '../../src/types/errors.js';
+```go
+import (
+	"github.com/t128n/msoutlook-mcp/internal/diagnostics"
+	"github.com/t128n/msoutlook-mcp/internal/types"
+)
 
-const meta = getDiagnosticMetadata(ErrorCode.API_ERROR);
-const diag = createDiagnostic(ErrorCode.API_ERROR, {
-  detail: 'HTTP 503 Service Unavailable',
-});
+func diagnosticExample() {
+	meta := diagnostics.GetDiagnosticMetadata(types.APIError)
+	diag := diagnostics.CreateDiagnostic(types.APIError, diagnostics.DiagnosticOptions{
+		Detail: "HTTP 503 Service Unavailable",
+	})
+	_, _ = meta, diag
+}
 ```
 
 ## Safe issue reporting
@@ -122,7 +127,7 @@ Playwright browser automation fails while authenticating or interacting with Out
 - **Retryable**: `false`
 - **Reportable**: `true`
 - **How to fix**: Verify Playwright Chromium or system browser installation (`OUTLOOK_BROWSER`) and confirm Outlook Web is reachable.
-- **Safe reporting**: If persistent, report the issue to `t128n/msoutlook-mcp` with OS, Node.js version, browser mode, and redacted error stack. Never include session cookies or Microsoft Authentication Library (MSAL) cache contents.
+- **Safe reporting**: If persistent, report the issue to `t128n/msoutlook-mcp` with OS, Go version, browser mode, and redacted error stack. Never include session cookies or Microsoft Authentication Library (MSAL) cache contents.
 - **Learn**: [Session and tokens](../learn.md#session-and-tokens)
 
 ### NETWORK_ERROR

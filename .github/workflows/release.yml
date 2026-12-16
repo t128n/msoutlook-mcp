@@ -14,25 +14,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-go@v5
         with:
-          node-version: '22'
-          cache: 'npm'
+          go-version-file: go.mod
+          cache: true
 
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - run: go test ./...
+      - run: go vet ./...
+      - run: go run ./cmd/docs-check
+
+      - name: Package release assets
+        run: bash scripts/package-release.sh
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME already exists"
-          else
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release create "$GITHUB_REF_NAME" \
               --title "msoutlook-mcp $GITHUB_REF_NAME" \
               --generate-notes \
               --verify-tag
           fi
+          gh release upload "$GITHUB_REF_NAME" dist/release-assets/* --clobber
